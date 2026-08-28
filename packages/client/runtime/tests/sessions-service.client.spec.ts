@@ -746,4 +746,28 @@ describe('coverage tails (branch duals)', () => {
     expect(b.svc.scope(sid('c'))).toBeUndefined()
   })
 
+  it('projects the fork children of each parent into list state', async () => {
+    const b = bench()
+    b.api.onSessionChildren = (payload) => {
+      const { sessionId } = payload as { sessionId: SessionId }
+      if (sessionId !== sid('root')) return Promise.resolve(ok({ entries: [] }))
+      return Promise.resolve(ok({
+        entries: [{ id: sid('child'), forkBoundarySeq: 4, updatedAt: 200, running: false }],
+      }))
+    }
+    await feedList(b, [{ id: 'root' }])
+    await b.svc.refreshForkChildren(sid('root'))
+
+    expect(b.svc.list.getSnapshot().forkChildrenByParent).toEqual({
+      [sid('root')]: [{ id: sid('child'), forkBoundarySeq: 4, updatedAt: 200, running: false }],
+    })
+    expect(b.api.callsOf('session.children')).toEqual([{ sessionId: sid('root') }])
+  })
+
+  it('starts list state with no fork children indexed', () => {
+    const b = bench()
+
+    expect(b.svc.list.getSnapshot().forkChildrenByParent).toEqual({})
+  })
+
 })

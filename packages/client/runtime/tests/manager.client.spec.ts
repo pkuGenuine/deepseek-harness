@@ -5,6 +5,7 @@
 
 import { describe, expect, it, vi } from 'vitest'
 import type { SessionId } from '@deepseek-ai/dsh-api-remotes/client'
+import type { ForkChildEntry } from '@deepseek-ai/dsh-host-apiproxy/api'
 import { SessionManager } from '../src/client/sessions/manager.ts'
 import { FakeApiClient, deferred, err, fakeRemote, ok } from './fake-api.client.ts'
 import { entries, ev, plainTurn } from './event-script.client.ts'
@@ -1206,5 +1207,140 @@ describe('background-job mirror', () => {
     // The notifier batches on a microtask; the frame itself is already applied.
     await Promise.resolve()
     expect(seen).toHaveBeenCalled()
+  })
+})
+
+describe('fork children', () => {
+  function child(id: SessionId, forkBoundarySeq: number, running = false): ForkChildEntry {
+    return { id, forkBoundarySeq, updatedAt: 100, running }
+  }
+
+  it('indexes the children a pull returned under their parent', async () => {
+    const api = new FakeApiClient()
+    api.onSessionChildren = () => Promise.resolve(ok({ entries: [
+      child(S2, 5),
+      child('fk-m3' as SessionId, 2, true),
+    ] }))
+    const manager = new SessionManager(api, fakeRemote())
+
+    await manager.refreshForkChildren(S1)
+
+    expect(manager.getListSnapshot().forkChildrenByParent[S1]).toEqual([
+      child(S2, 5),
+      child('fk-m3' as SessionId, 2, true),
+    ])
+    expect(api.callsOf('session.children')).toEqual([{ sessionId: S1 }])
+  })
+
+  it('refreshes the fork children of the session being selected', async () => {
+    const api = new FakeApiClient()
+    api.onList = () => Promise.resolve(ok({ items: [summary(S1)] as never[] }))
+    api.onSessionChildren = () => Promise.resolve(ok({ entries: [child(S2, 3)] }))
+    const manager = new SessionManager(api, fakeRemote())
+    await manager.refreshList()
+
+    manager.select(S1)
+    await Promise.resolve()
+
+    expect(manager.getListSnapshot().forkChildrenByParent[S1]).toEqual([child(S2, 3)])
+  })
+
+  it('coalesces overlapping pulls into one request', async () => {
+    const api = new FakeApiClient()
+    const first = deferred<Awaited<ReturnType<FakeApiClient['onSessionChildren']>>>()
+    api.onSessionChildren = () => first.promise
+    const manager = new SessionManager(api, fakeRemote())
+
+    const refresh = manager.refreshForkChildren(S1)
+    expect(manager.refreshForkChildren(S1)).toBe(refresh)
+    api.onSessionChildren = () => Promise.resolve(ok({ entries: [] }))
+    first.resolve(ok({ entries: [child(S2, 1)] }))
+    await refresh
+
+    expect(api.callsOf('session.children')).toHaveLength(1)
+    expect(manager.getListSnapshot().forkChildrenByParent[S1]).toEqual([child(S2, 1)])
+  })
+
+  it('keeps the previous entries when the pull fails', async () => {
+    const api = new FakeApiClient()
+    api.onSessionChildren = () => Promise.resolve(ok({ entries: [child(S2, 1)] }))
+    const manager = new SessionManager(api, fakeRemote())
+    await manager.refreshForkChildren(S1)
+
+    api.onSessionChildren = () => Promise.reject(new Error('transport down'))
+    await manager.refreshForkChildren(S1)
+    expect(manager.getListSnapshot().forkChildrenByParent[S1]).toEqual([child(S2, 1)])
+
+    api.onSessionChildren = () => Promise.resolve(err({ code: 'internal', message: 'no', details: {} }))
+    await manager.refreshForkChildren(S1)
+    expect(manager.getListSnapshot().forkChildrenByParent[S1]).toEqual([child(S2, 1)])
+  })
+
+  it('refreshes the fork children of a selected parent when a fork child arrives', async () => {
+    const api = new FakeApiClient()
+    api.onList = () => Promise.resolve(ok({ items: [summary(S1)] as never[] }))
+    api.onSessionChildren = () => Promise.resolve(ok({ entries: [] }))
+    const manager = new SessionManager(api, fakeRemote())
+    await manager.refreshList()
+    manager.select(S1)
+    await Promise.resolve()
+    const baseline = api.callsOf('session.children').length
+
+    // The host announces the child created by a fork of the selected session.
+    // A fork child is not a subagent delegate, so no catalog tracks it.
+    manager.handleHostEnvelope({
+      rpcId: 'fork-child' as never,
+      payload: { type: 'host/session-added', sessionId: S2, parentSessionId: S1, blank: false },
+    })
+    await Promise.resolve()
+
+    expect(api.callsOf('session.children')).toHaveLength(baseline + 1)
+  })
+
+  it('ignores a subagent delegate and an unselected parent when a child arrives', async () => {
+    const api = new FakeApiClient()
+    api.onList = () => Promise.resolve(ok({ items: [summary(S1), summary(S2)] as never[] }))
+    api.onSessionChildren = () => Promise.resolve(ok({ entries: [] }))
+    const manager = new SessionManager(api, fakeRemote())
+    await manager.refreshList()
+    manager.select(S1)
+    await Promise.resolve()
+    const baseline = api.callsOf('session.children').length
+
+    manager.handleHostEnvelope({
+      rpcId: 'delegate' as never,
+      payload: {
+        type: 'host/session-added', sessionId: S2, parentSessionId: S1,
+        blank: false, origin: 'subagent',
+      },
+    })
+    manager.handleHostEnvelope({
+      rpcId: 'other-parent' as never,
+      payload: {
+        type: 'host/session-added', sessionId: S1, parentSessionId: S2, blank: false,
+      },
+    })
+    await Promise.resolve()
+
+    expect(api.callsOf('session.children')).toHaveLength(baseline)
+  })
+
+  it('refreshes the fork children of the selected session after a reconnect', async () => {
+    const api = new FakeApiClient()
+    api.onList = () => Promise.resolve(ok({ items: [summary(S1)] as never[] }))
+    api.onSessionChildren = () => Promise.resolve(ok({ entries: [] }))
+    const manager = new SessionManager(api, fakeRemote())
+    await manager.refreshList()
+    manager.select(S1)
+    await Promise.resolve()
+    expect(manager.getListSnapshot().forkChildrenByParent[S1]).toEqual([])
+
+    // A fork created by another client while this one was disconnected: the
+    // reconnect must pick it up without a re-select.
+    api.onSessionChildren = () => Promise.resolve(ok({ entries: [child(S2, 4)] }))
+    manager.handleConnected()
+    await Promise.resolve()
+
+    expect(manager.getListSnapshot().forkChildrenByParent[S1]).toEqual([child(S2, 4)])
   })
 })

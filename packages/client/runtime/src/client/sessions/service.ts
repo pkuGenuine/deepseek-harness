@@ -21,6 +21,7 @@ import type {
 // Value import from the inline-safe wire layer (not the connection plugin):
 // plugin-to-plugin value imports are a bundle purity error.
 import { SESSION_SEARCH_RESULT_LIMIT } from '@deepseek-ai/dsh-host-apiproxy/api'
+import type { ForkChildEntry } from '@deepseek-ai/dsh-host-apiproxy/api'
 import type {
   HostObservable, SessionMaybeProvideInfo, SessionProvideInfo,
 } from '@deepseek-ai/dsh-client-ui-slots'
@@ -95,6 +96,8 @@ export interface SessionListState {
   jobsBySession: Readonly<Record<SessionId, readonly JobView[]>>
   /** Current session's catalog-derived address, absent on ordinary navigation. */
   currentAddress: SubagentAddress | undefined
+  /** Direct fork children indexed by parent session id; each entry anchors to the boundary message via forkBoundarySeq. */
+  forkChildrenByParent: Readonly<Record<SessionId, readonly ForkChildEntry[]>>
 }
 
 /** Persisted navigation cell: address survives refresh for correct history routing. */
@@ -301,7 +304,7 @@ export class SessionRuntime implements ISessions {
     )
     this.list = createSnapshotStore<SessionListState>({
       ids: [], byId: {}, current: undefined, phase: 'pending',
-      subagentsByParent: {}, jobsBySession: {}, currentAddress: undefined,
+      subagentsByParent: {}, jobsBySession: {}, currentAddress: undefined, forkChildrenByParent: {},
     })
     // The manager owns wire truth; the store is its projection. Manager
     // notifications are already microtask-batched.
@@ -406,6 +409,14 @@ export class SessionRuntime implements ISessions {
    */
   refreshSubagents(parentSessionId: SessionId): Promise<void> {
     return this.manager.refreshSubagents(parentSessionId)
+  }
+
+  /**
+   * Refresh the direct fork children of a session.
+   * @param parentSessionId - the forked-from session id.
+   */
+  refreshForkChildren(parentSessionId: SessionId): Promise<void> {
+    return this.manager.refreshForkChildren(parentSessionId)
   }
 
   noteAgentPreset(sessionId: SessionId, agentPreset: string): void {
@@ -659,7 +670,7 @@ export class SessionRuntime implements ISessions {
   /** Project the manager's list snapshot into the store (title derivation is display-only). */
   private projectList(): void {
     const {
-      items, current, phase, subagentsByParent, jobsBySession, currentAddress,
+      items, current, phase, subagentsByParent, jobsBySession, currentAddress, forkChildrenByParent,
     } = this.manager.getListSnapshot()
     const ids: SessionId[] = []
     const byId: Record<SessionId, SessionSummary> = {}
@@ -729,7 +740,7 @@ export class SessionRuntime implements ISessions {
         ...(currentAddress === undefined ? {} : { subagentAddress: currentAddress }),
       })
     }
-    this.list.set({ ids, byId, current, phase, subagentsByParent, jobsBySession, currentAddress })
+    this.list.set({ ids, byId, current, phase, subagentsByParent, jobsBySession, currentAddress, forkChildrenByParent })
     this.pruneScopes()
   }
 

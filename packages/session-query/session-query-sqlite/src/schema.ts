@@ -119,6 +119,7 @@ function ensurePersistentSchema(db: DatabaseSync): void {
       seed_length    INTEGER,
       delegation_depth INTEGER,
       agent_preset  TEXT,
+      fork_boundary_seq INTEGER,
       revision       TEXT NOT NULL,
       generation     INTEGER NOT NULL
     ) STRICT
@@ -149,6 +150,7 @@ function ensureTemporarySchema(db: DatabaseSync): void {
       seed_length    INTEGER,
       delegation_depth INTEGER,
       agent_preset  TEXT,
+      fork_boundary_seq INTEGER,
       fingerprint    TEXT NOT NULL,
       persisted      INTEGER NOT NULL CHECK (persisted IN (0, 1)),
       generation     INTEGER NOT NULL

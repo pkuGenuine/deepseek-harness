@@ -13,6 +13,7 @@ CREATE TABLE sessions (
   origin           TEXT,
   delegation_depth INTEGER,
   agent_preset     TEXT,
+  fork_boundary_seq INTEGER,
   incarnation      TEXT NOT NULL,
   revision         INTEGER NOT NULL
 ) STRICT;

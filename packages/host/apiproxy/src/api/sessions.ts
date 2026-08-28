@@ -200,6 +200,13 @@ export interface SessionSummary {
   blank: boolean
   /** fork/spawn lineage (session.header.parentSession passthrough); absent for root sessions. */
   parentSessionId?: SessionId
+  /**
+   * The source `turn/end` seq closing the last parent message a fork inherited
+   * (session.header.forkBoundarySeq passthrough); present only for fork
+   * children, absent for root sessions and resumptions. A UI anchors the
+   * "forked here" marker on the message this seq closes.
+   */
+  forkBoundarySeq?: number
   /** Coarse durable origin used by navigation surfaces; never proves resumability. */
   origin?: 'subagent'
   /** Session working directory (header.cwd passthrough); absent when unrecorded. */
@@ -230,6 +237,18 @@ export interface SessionSearchItem {
   sessionId: SessionId
   /** Plain-text excerpt around the strongest matching visible message. */
   snippet: string
+}
+
+/** One direct fork child of a session, as listed by `session.children`. */
+export interface ForkChildEntry {
+  /** Child session id. */
+  id: SessionId
+  /** Inclusive source event seq the fork was cut at; absent for resumptions. */
+  forkBoundarySeq?: number
+  /** Non-negative safe-integer Unix epoch milliseconds of the last update. */
+  updatedAt: number
+  /** Whether the child Agent driver is running at the Host sampling boundary. */
+  running: boolean
 }
 
 /** Session-domain unary methods (the map keys session.* of RpcMethodMap). */
@@ -339,7 +358,17 @@ export interface SessionsApi {
    * subagent.
    */
   fork(request: RpcRequest<{ sessionId: SessionId; atSeq?: number }>):
-  Promise<RpcResponse<{ sessionId: SessionId }>>
+  Promise<RpcResponse<{ sessionId: SessionId; forkBoundarySeq?: number }>>
+
+  /**
+   * Lists the direct fork children of a session without loading either side.
+   * A fork child is a session whose `parentSession` is this one and whose
+   * `origin` is not `'subagent'`; subagent delegates are excluded (they use the
+   * dedicated subagent domain). Each entry carries the `forkBoundarySeq` naming
+   * the exact parent message the child branched from. Cold (persisted, unopened)
+   * children are included alongside live ones.
+   */
+  children(request: RpcRequest<{ sessionId: SessionId }>): Promise<RpcResponse<{ entries: ForkChildEntry[] }>>
 
   /**
    * Sends text and temporary image bytes to an ordinary session Agent after durable host admission.

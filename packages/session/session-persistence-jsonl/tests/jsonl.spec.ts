@@ -948,6 +948,41 @@ describe('JsonlSessionPersistence: scanLog unit', () => {
     expect(() => scanLog(Buffer.from(log))).toThrow(/session header/)
   })
 
+  it('round-trips the fork boundary a session was cut at', () => {
+    const line = toHeaderLine({
+      version: 0,
+      id: SessionId('forked'),
+      createdAt: 1,
+      delegationDepth: 0,
+      parentSession: SessionId('forked-parent'),
+      seedLength: 6,
+      forkBoundarySeq: 5,
+    })
+    const log = `${JSON.stringify(line)}\n`
+
+    // The boundary names the exact parent message this branch diverged from;
+    // dropping it would leave the parent unable to render the fork marker.
+    expect(scanLog(Buffer.from(log)).meta).toMatchObject({
+      parentSession: SessionId('forked-parent'),
+      seedLength: 6,
+      forkBoundarySeq: 5,
+    })
+  })
+
+  it('omits the fork boundary from the header line when the session is not a fork', () => {
+    const line = toHeaderLine({ version: 0, id: SessionId('root'), createdAt: 1, delegationDepth: 0 })
+
+    expect(line).not.toHaveProperty('forkBoundarySeq')
+    expect(scanLog(Buffer.from(`${JSON.stringify(line)}\n`)).meta.forkBoundarySeq).toBeUndefined()
+  })
+
+  it('rejects a session header whose forkBoundarySeq is not a non-negative safe integer', () => {
+    const base = '{"type":"session","version":0,"id":"bad-boundary","createdAt":1,"delegationDepth":0'
+    for (const field of ['"forkBoundarySeq":-1', '"forkBoundarySeq":0.5', '"forkBoundarySeq":"5"', '"forkBoundarySeq":null']) {
+      expect(() => scanLog(Buffer.from(`${base},${field}}\n`))).toThrow(/session header/)
+    }
+  })
+
   it('a seq gap after the last turn/end bounds the preserved tail (torn fragment tolerated)', () => {
     const log = [
       JSON.stringify({ type: 'session', version: 0, id: 'g', createdAt: 1, delegationDepth: 0 }),

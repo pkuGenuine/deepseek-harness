@@ -74,6 +74,50 @@ describe('SessionStore.fork', () => {
       parentSession: SessionId('empty-parent'),
       seedLength: 0,
     })
+    // No source event was cut, so no parent message can anchor the branch.
+    expect(child.header.forkBoundarySeq).toBeUndefined()
+  })
+
+  it('records on the child header the turn/end closing the last inherited message', async () => {
+    const { ctx, sessions } = await setup()
+    const source = ctx.sessions.create(SessionId('anchor-parent'), { meta: { cwd: '/workspace' } })
+    appendClosedTurn(source, 1, 'first')
+    const firstBoundary = lastSeq(source)
+    appendClosedTurn(source, 2, 'second')
+
+    const child = sessions.fork(source, undefined, SessionId('anchor-child'))
+
+    expect(child.header.seedLength).toBe(source.events.length)
+    expect(child.header.forkBoundarySeq).toBe(lastSeq(source))
+    expect(child.header.forkBoundarySeq).toBeGreaterThan(firstBoundary)
+  })
+
+  it('anchors forkBoundarySeq on the message, not on a trailing out-of-band append', async () => {
+    const { ctx, sessions } = await setup()
+    const source = ctx.sessions.create(SessionId('anchor-log-only-parent'))
+    appendClosedTurn(source, 1, 'hello')
+    const boundary = lastSeq(source)
+    source.append('test/log-only', { value: 'after execution' })
+
+    const child = sessions.fork(source, undefined, SessionId('anchor-log-only-child'))
+
+    // The log-only event rides along in the seed, but it is not a message: the
+    // anchor stays on the turn/end closing the last inherited message.
+    expect(child.header.seedLength).toBe(source.events.length)
+    expect(child.header.forkBoundarySeq).toBe(boundary)
+  })
+
+  it('anchors forkBoundarySeq to the requested boundary, not the latest turn', async () => {
+    const { ctx, sessions } = await setup()
+    const source = ctx.sessions.create(SessionId('anchor-early-parent'))
+    appendClosedTurn(source, 1, 'first')
+    const firstBoundary = lastSeq(source)
+    appendClosedTurn(source, 2, 'second')
+
+    const child = sessions.fork(source, firstBoundary, SessionId('anchor-early-child'))
+
+    expect(child.header.forkBoundarySeq).toBe(firstBoundary)
+    expect(child.header.seedLength).toBe(firstBoundary + 1)
   })
 
   it('forks the latest completed boundary by default into detached frozen seed events', async () => {

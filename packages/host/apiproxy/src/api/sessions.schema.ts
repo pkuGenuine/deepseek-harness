@@ -12,7 +12,7 @@ import type { RequestPayload, ResponseValue } from './rpc-map.ts'
 import type { Wire } from './rpc.schema.ts'
 import type {
   HistoryEntry, ModelCatalogFailure, ModelCatalogModel, ModelProviderGroup, ModelReasoning,
-  ModelReasoningEffort, ModelSelection, SessionListMetadata, SessionProjectionsBlock, SessionSearchItem, SessionSummary,
+  ModelReasoningEffort, ModelSelection, SessionListMetadata, SessionProjectionsBlock, SessionSearchItem, SessionSummary, ForkChildEntry,
 } from './sessions.ts'
 import type { ToolEventView } from './events.ts'
 import type { AttachmentIdType, ImageAttachmentLimits, ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
@@ -55,6 +55,7 @@ export const sessionSummarySchema = z.object({
   running: z.boolean(),
   blank: z.boolean(),
   parentSessionId: sessionIdSchema.optional(),
+  forkBoundarySeq: z.number().int().nonnegative().optional(),
   origin: z.literal('subagent').optional(),
   cwd: z.string().optional(),
   agentPreset: z.string().optional(),
@@ -133,10 +134,29 @@ export const sessionForkRequestSchema = z.object({
   atSeq: z.number().int().nonnegative().optional(),
 }) satisfies z.ZodType<Wire<RequestPayload<'session.fork'>>>
 
-/** session.fork response value (the child session id). */
+/** session.fork response value (the child session id and the cut seq). */
 export const sessionForkValueSchema = z.object({
   sessionId: sessionIdSchema,
+  forkBoundarySeq: z.number().int().nonnegative().optional(),
 }) satisfies z.ZodType<Wire<ResponseValue<'session.fork'>>>
+
+/** session.children request payload (the parent session id). */
+export const sessionChildrenRequestSchema = z.object({
+  sessionId: sessionIdSchema,
+}) satisfies z.ZodType<Wire<RequestPayload<'session.children'>>>
+
+/** One fork child row of session.children. */
+export const forkChildEntrySchema = z.object({
+  id: sessionIdSchema,
+  forkBoundarySeq: z.number().int().nonnegative().optional(),
+  updatedAt: z.number(),
+  running: z.boolean(),
+}) satisfies z.ZodType<Wire<ForkChildEntry>>
+
+/** session.children response value. */
+export const sessionChildrenValueSchema = z.object({
+  entries: z.array(forkChildEntrySchema),
+}) satisfies z.ZodType<Wire<ResponseValue<'session.children'>>>
 
 /** session.history request payload (beforeSeq/maxMessages page backwards from the window tail). */
 export const sessionHistoryRequestSchema = z.object({

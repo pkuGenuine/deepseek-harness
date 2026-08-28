@@ -261,6 +261,27 @@ describe('SQLite session search', () => {
     await expect(stat(path)).rejects.toMatchObject({ code: 'ENOENT' })
   })
 
+  it('round-trips the fork anchor through the indexed header row', async () => {
+    const ctx = await liveContext()
+    const parent = SessionId('anchor-parent')
+    const child = SessionId('anchor-child')
+    ctx.sessions.create(parent, { seed: messageEvents('anchor needle'), meta: { createdAt: 10 } })
+    ctx.sessions.create(child, { seed: messageEvents('forked needle'), meta: {
+      createdAt: 20, parentSession: parent, seedLength: 1, forkBoundarySeq: 0,
+    } })
+
+    // The anchor names the parent message the branch left from; a header read
+    // back out of the index that dropped it would leave the parent unable to
+    // mark the divergence. The full-header comparison pins every column.
+    const fork = await ctx.sessionQuery.searchEvents({ sessionId: child, query: 'forked' })
+    expect(fork.session).toMatchObject({
+      id: child, parentSession: parent, seedLength: 1, forkBoundarySeq: 0,
+    })
+    // A root session has no anchor: the column stays null and the field is absent.
+    const root = await ctx.sessionQuery.searchEvents({ sessionId: parent, query: 'anchor' })
+    expect(root.session.forkBoundarySeq).toBeUndefined()
+  })
+
   it('opens once on the first search and reuses readiness for later searches', async () => {
     const ctx = new Context()
     await ctx.plugin(SessionStore)

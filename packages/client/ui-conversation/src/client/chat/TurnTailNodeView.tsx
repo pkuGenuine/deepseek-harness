@@ -2,6 +2,7 @@ import { memo } from 'react'
 import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots'
 import type { ChatNodeViewProps, TurnTailOwnerProps } from '../contract/slots.ts'
 import { MessageIconActions } from './MessageIconActions.tsx'
+import { ForkLineageMarker } from './ForkLineageMarker.tsx'
 import { assistantText } from './turn-assistant.ts'
 import css from './TurnTailNodeView.module.css'
 
@@ -10,7 +11,7 @@ type TurnTailNodeViewProps = ChatNodeViewProps<'turn-tail'>
 
 /** Turn-local actions and feature tail over the Location index, independent of Assistant placement. */
 export const TurnTailNodeView = memo(function TurnTailNodeView({
-  node, openFile, forkAt, renderSlot, renderSlotChain, t, useSession,
+  node, openFile, forkAt, openSession, renderSlot, renderSlotChain, t, useSession, useSessions,
 }: TurnTailNodeViewProps) {
   const data = node.data
   const hasLaterChatNode = useSession(snapshot =>
@@ -46,6 +47,16 @@ export const TurnTailNodeView = memo(function TurnTailNodeView({
         branchUnavailable={data.branchUnavailable || hasLaterChatNode}
         className={css.actions}
         extraActions={assistantActions}
+        t={t}
+      />
+      <ForkLineageMarker
+        // `data.seq` is this turn's `turn/end` seq — the value a fork child
+        // records as `forkBoundarySeq`. `closing.finalNode.seq` is the last
+        // event of the closing ASSISTANT message, which sits several events
+        // earlier (step/end, turn/end follow it) and would never match.
+        seq={data.seq}
+        useSessions={useSessions}
+        openSession={openSession}
         t={t}
       />
     </div>

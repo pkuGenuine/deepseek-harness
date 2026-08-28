@@ -37,7 +37,7 @@ import {
 import type { PresetBearingSession } from '@deepseek-ai/dsh-agent-presets'
 import type {} from '@deepseek-ai/dsh-tools'
 import type {
-  ApiProxy, ConfigurableProviderView, CredentialView, GoalRef, HistoryEntry, HostFrame,
+  ApiProxy, ConfigurableProviderView, CredentialView, ForkChildEntry, GoalRef, HistoryEntry, HostFrame,
   ModelCatalogFailure, ModelProviderGroup,
   ModelReasoning, MuxFrame, PromptContentPart, QuestionResponsePayload, SessionListMetadata, SessionProjectionsBlock, SessionSearchItem,
   QueuedInboxItem, SessionSummary, SettingsNamespaceView, SubagentAddress, JobView, ToolEventView,
@@ -475,6 +475,7 @@ function sessionListUpdatedAt(header: SessionHeader, metadata: SessionListMetada
 /** Shared Session-header projection for list baselines and creation frames. */
 function sessionListFields(header: SessionHeader, events: readonly SessionEvent[] = []): {
   parentSessionId?: SessionId
+  forkBoundarySeq?: number
   origin?: 'subagent'
   cwd?: string
   agentPreset?: string
@@ -485,6 +486,7 @@ function sessionListFields(header: SessionHeader, events: readonly SessionEvent[
   const agentPreset = resolveSessionPreset({ header, events })
   return {
     ...header.parentSession === undefined ? {} : { parentSessionId: header.parentSession },
+    ...header.forkBoundarySeq === undefined ? {} : { forkBoundarySeq: header.forkBoundarySeq },
     ...header.origin === undefined ? {} : { origin: header.origin },
     ...header.cwd === undefined ? {} : { cwd: header.cwd },
     ...agentPreset === undefined ? {} : { agentPreset },
@@ -2319,6 +2321,11 @@ export function createApiProxy(ctx: Context, defaults: ApiProxyDefaults): ApiPro
         // it already carries. Now that no model-facing row sits in the host
         // plane, composing nothing would leave the child with no tools at all.
         const forkComposition = await composeAgent(resolveSessionPreset(source))
+        // The anchor is the `turn/end` the cut is taken at, not the last seed
+        // event: `cut` is extended through trailing out-of-band appends
+        // (session/title, injections), and those are not messages. Persisted on
+        // the child header so the parent UI can mark the exact message.
+        const forkBoundarySeq = boundary.seq
         try {
           await ctx.agents.create({
             sessionId: childId,
@@ -2330,6 +2337,7 @@ export function createApiProxy(ctx: Context, defaults: ApiProxyDefaults): ApiPro
               ...forkComposition.agentPreset === undefined
                 ? {}
                 : { agentPreset: forkComposition.agentPreset },
+              forkBoundarySeq,
             },
             agentOptions: agentOptions(),
             setup: forkComposition.setup,
@@ -2355,7 +2363,23 @@ export function createApiProxy(ctx: Context, defaults: ApiProxyDefaults): ApiPro
             })
           }
         }
-        return ok(request, { sessionId: childId })
+        return ok(request, { sessionId: childId, forkBoundarySeq })
+      },
+
+      async children(request) {
+        const { sessionId } = request.payload
+        const summaries = await listVisibleSessionSummaries()
+        const entries: ForkChildEntry[] = summaries
+          .filter(summary =>
+            summary.parentSessionId === sessionId
+            && summary.origin !== 'subagent')
+          .map(summary => ({
+            id: summary.sessionId,
+            ...summary.forkBoundarySeq === undefined ? {} : { forkBoundarySeq: summary.forkBoundarySeq },
+            updatedAt: summary.updatedAt,
+            running: summary.running,
+          }))
+        return ok(request, { entries })
       },
 
       async prompt(request) {

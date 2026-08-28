@@ -41,6 +41,7 @@ export interface HeaderLine {
   origin?: 'subagent'
   delegationDepth: number
   agentPreset?: string
+  forkBoundarySeq?: number
 }
 
 /**
@@ -60,6 +61,7 @@ export function toHeaderLine(header: SessionHeader): HeaderLine {
     ...header.origin !== undefined ? { origin: header.origin } : {},
     delegationDepth: header.delegationDepth ?? 0,
     ...header.agentPreset !== undefined ? { agentPreset: header.agentPreset } : {},
+    ...header.forkBoundarySeq !== undefined ? { forkBoundarySeq: header.forkBoundarySeq } : {},
   }
 }
 
@@ -82,6 +84,7 @@ export function fromHeaderLine(line: HeaderLine): SessionHeader {
     ...line.origin !== undefined ? { origin: line.origin } : {},
     delegationDepth: line.delegationDepth,
     ...line.agentPreset !== undefined ? { agentPreset: line.agentPreset } : {},
+    ...line.forkBoundarySeq !== undefined ? { forkBoundarySeq: line.forkBoundarySeq } : {},
   }
 }
 
@@ -104,6 +107,11 @@ function isHeaderLine(value: unknown): value is HeaderLine {
       || (value as { origin?: unknown }).origin === 'subagent')
     && ((value as { agentPreset?: unknown }).agentPreset === undefined
       || typeof (value as { agentPreset?: unknown }).agentPreset === 'string')
+    && ((value as { forkBoundarySeq?: unknown }).forkBoundarySeq === undefined
+      || (typeof (value as { forkBoundarySeq?: unknown }).forkBoundarySeq === 'number'
+        && Number.isSafeInteger((value as { forkBoundarySeq: number }).forkBoundarySeq)
+        && (value as { forkBoundarySeq: number }).forkBoundarySeq >= 0
+        && !Object.is((value as { forkBoundarySeq: number }).forkBoundarySeq, -0)))
   )
 }
 

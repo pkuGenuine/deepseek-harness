@@ -583,6 +583,7 @@ describe('SessionPersistenceSqlite schema ownership', () => {
       revision: 1,
       delegation_depth: 2,
       agent_preset: 'minimal',
+      fork_boundary_seq: 3,
     }
     expect(rowToMeta(decodeSessionRow(base))).toMatchObject({
       cwd: '/project',
@@ -591,10 +592,12 @@ describe('SessionPersistenceSqlite schema ownership', () => {
       origin: 'subagent',
       delegationDepth: 2,
       agentPreset: 'minimal',
+      forkBoundarySeq: 3,
     })
     expect(() => decodeSessionRow({ ...base, created_at: -1 })).toThrow(/created_at/)
     expect(() => decodeSessionRow({ ...base, origin: 'external' })).toThrow(/origin/)
     expect(() => decodeSessionRow({ ...base, delegation_depth: -1 })).toThrow(/delegation_depth/)
+    expect(() => decodeSessionRow({ ...base, fork_boundary_seq: -1 })).toThrow(/fork_boundary_seq/)
   })
 
   it('rejects malformed SQLite row primitives generically', () => {
@@ -610,6 +613,7 @@ describe('SessionPersistenceSqlite schema ownership', () => {
       revision: 1,
       delegation_depth: null,
       agent_preset: null,
+      fork_boundary_seq: null,
     }
     for (const [value, message] of [
       [null, /object/],
@@ -621,6 +625,7 @@ describe('SessionPersistenceSqlite schema ownership', () => {
       [{ ...base, incarnation: 'invalid' }, /incarnation.*UUID/],
       [{ ...base, seed_length: '1' }, /seed_length.*safe integer or null/],
       [{ ...base, agent_preset: 1 }, /agent_preset.*string or null/],
+      [{ ...base, fork_boundary_seq: '1' }, /fork_boundary_seq.*safe integer or null/],
     ] as const) {
       expect(() => decodeSessionRow(value)).toThrow(message)
     }

@@ -36,7 +36,9 @@ import type {
   ModelProviderGroup, ModelSelection, RpcRequest, RpcResponse, RpcResult, ServerRequest, ServerResponse, SessionSummary,
   ToolCallView, ToolEventView, ToolResultView, WorkspaceId, WorkspaceView,
 } from './api.ts'
-import type { RequestPayload, ResponseValue, RpcMethodMap } from '@deepseek-ai/dsh-host-apiproxy/api'
+import type {
+  ForkChildEntry, RequestPayload, ResponseValue, RpcMethodMap,
+} from '@deepseek-ai/dsh-host-apiproxy/api'
 import { AbstractApiClient, RpcId, SESSION_SEARCH_RESULT_LIMIT } from './api.ts'
 import { randomUuid } from './random-uuid.ts'
 import type { ClientConnectionRpc } from '../rpc.ts'
@@ -2428,6 +2430,9 @@ function createFixtureWorld(options: FixtureOptions): FixtureWorld {
         const child: SessionSummary = {
           sessionId: sid(`fx-${nextSession++}`), updatedAt: Date.now(), running: false, blank: false,
           parentSessionId: sessionId,
+          // The `turn/end` the cut is taken at — the message the child branches
+          // from, which is what the parent's fork marker anchors on.
+          forkBoundarySeq: boundary.seq,
           ...source.cwd === undefined ? {} : { cwd: source.cwd },
         }
         logs.set(child.sessionId, log.slice(0, cut))
@@ -2443,7 +2448,22 @@ function createFixtureWorld(options: FixtureOptions): FixtureWorld {
           workspace.updatedAt = new Date().toISOString()
           emitHost({ type: 'host/workspace-changed', workspace: { ...workspace } })
         }
-        return ok(request, { sessionId: child.sessionId })
+        return ok(request, { sessionId: child.sessionId, forkBoundarySeq: boundary.seq })
+      },
+      children: (request) => {
+        const { sessionId } = request.payload
+        // Mirrors the host: plain forks only, subagent delegates excluded.
+        const entries: ForkChildEntry[] = sessions
+          .filter(summary =>
+            summary.parentSessionId === sessionId
+            && summary.origin !== 'subagent')
+          .map(summary => ({
+            id: summary.sessionId,
+            ...summary.forkBoundarySeq === undefined ? {} : { forkBoundarySeq: summary.forkBoundarySeq },
+            updatedAt: summary.updatedAt,
+            running: summary.running,
+          }))
+        return ok(request, { entries })
       },
       history: async (request) => {
         const log = logs.get(request.payload.sessionId) ?? []
@@ -3183,6 +3203,7 @@ export class FixtureApiClient extends AbstractApiClient {
       case 'session.selectModel': return this.api.sessions.selectModel(request)
       case 'session.rename': return this.api.sessions.rename(request)
       case 'session.fork': return this.api.sessions.fork(request)
+      case 'session.children': return this.api.sessions.children(request)
       case 'session.prompt': return this.api.sessions.prompt(request)
       case 'session.attachment': return this.api.sessions.attachment(request)
       case 'session.updateQueue': return this.api.sessions.updateQueue(request)

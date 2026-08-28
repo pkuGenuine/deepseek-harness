@@ -62,6 +62,12 @@ export interface ISessions {
    * @returns completion of the current or newly started refresh.
    */
   refreshSubagents(parentSessionId: SessionId): Promise<void>
+  /**
+   * Refresh the direct fork children of a session.
+   * @param parentSessionId - the forked-from session id.
+   * @returns completion of the current or newly started refresh.
+   */
+  refreshForkChildren(parentSessionId: SessionId): Promise<void>
 
   /**
    * Record the composition one session now runs. The agent-preset seat calls

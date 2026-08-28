@@ -96,6 +96,16 @@ export interface SessionHeader {
    * would replay history the model can no longer act on.
    */
   readonly agentPreset?: string
+  /**
+   * The source `turn/end` seq closing the last parent message this fork
+   * inherited — the exact message the branch diverges from. It is the seed's
+   * last `turn/end`, not its last event: trailing out-of-band appends
+   * (`session/title`, injections) ride along in the seed without being
+   * messages. Absent for root sessions, resumptions (whose seed is the full
+   * stored log, not a between-turn cut), and forks of a source with no
+   * completed turn.
+   */
+  readonly forkBoundarySeq?: number
 }
 
 /**
@@ -118,6 +128,7 @@ export interface CreateSessionOptions {
     readonly origin?: 'subagent'
     readonly delegationDepth?: number
     readonly agentPreset?: string
+    readonly forkBoundarySeq?: number
   }
 }
 

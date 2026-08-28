@@ -275,6 +275,7 @@ const listState = (overrides: Partial<SessionListState> = {}): SessionListState 
   subagentsByParent: {},
   jobsBySession: {},
   currentAddress: undefined,
+  forkChildrenByParent: {},
   ...overrides,
 })
 

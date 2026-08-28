@@ -1311,6 +1311,10 @@ describe('SessionStore', () => {
       { meta: { delegationDepth: 0.5 }, error: /delegationDepth must be a non-negative safe integer/ },
       { meta: { delegationDepth: -1 }, error: /delegationDepth must be a non-negative safe integer/ },
       { meta: { agentPreset: 1 }, error: /agentPreset must be a string/ },
+      { meta: { forkBoundarySeq: '1' }, error: /forkBoundarySeq must be a non-negative safe integer/ },
+      { meta: { forkBoundarySeq: 0.5 }, error: /forkBoundarySeq must be a non-negative safe integer/ },
+      { meta: { forkBoundarySeq: -1 }, error: /forkBoundarySeq must be a non-negative safe integer/ },
+      { meta: { forkBoundarySeq: Number.MAX_SAFE_INTEGER + 1 }, error: /forkBoundarySeq must be a non-negative safe integer/ },
     ]
 
     for (const [index, { meta, error }] of cases.entries()) {

@@ -9,6 +9,9 @@ import type {
 // Value import from the inline-safe wire layer (not the connection plugin):
 // plugin-to-plugin value imports are a bundle purity error.
 import { transportError } from '@deepseek-ai/dsh-host-apiproxy/api'
+import type { ForkChildEntry } from '@deepseek-ai/dsh-host-apiproxy/api'
+
+export type { ForkChildEntry }
 import { mergeOrderedBaseline } from '../ordered-baseline.ts'
 import type { ConversationRuntime } from './conversation-assembler.ts'
 import type { SessionListEntry, TitledSessionSummary } from './lineage.ts'
@@ -52,6 +55,8 @@ export interface SessionListSnapshot {
   /** Background jobs per session; an absent key is an empty set. */
   jobsBySession: Readonly<Record<SessionId, readonly JobView[]>>
   currentAddress: SubagentAddress | undefined
+  /** Direct fork children indexed by parent session id; each entry names the exact parent message via forkBoundarySeq. */
+  forkChildrenByParent: Readonly<Record<SessionId, readonly ForkChildEntry[]>>
 }
 
 /** One parent-addressed durable catalog projected through the sessions snapshot. */
@@ -137,6 +142,9 @@ export class SessionManager {
   private listMutations: SessionListMutation[] | null = null
   private readonly addresses = new Map<SessionId, SubagentAddress>()
   private readonly catalogs = new Map<SessionId, SubagentCatalogSnapshot>()
+  /** Direct fork children by parent; the marker UI reads this to anchor on the boundary message. */
+  private readonly forkChildren = new Map<SessionId, readonly ForkChildEntry[]>()
+  private readonly forkChildrenInflight = new Map<SessionId, Promise<void>>()
   private readonly catalogInflight = new Map<SessionId, CatalogInflight>()
   /** Catalog owners whose membership changed while a pull was in flight: one trailing refresh after it settles. */
   private readonly catalogStale = new Set<SessionId>()
@@ -198,6 +206,7 @@ export class SessionManager {
     // Looking at the session consumes its completion reminder (dot clears).
     this.completedNotifications.delete(sessionId)
     void this.refreshSubagents(sessionId)
+    void this.refreshForkChildren(sessionId)
     this.notifier.notifyNow()
   }
 
@@ -411,6 +420,31 @@ export class SessionManager {
       activityRows,
       parentAvailableOverride: undefined,
     })
+    return operation
+  }
+
+  /**
+   * Refresh the direct fork children of a session, replacing the indexed
+   * entries. Reuses the in-flight request so repeat calls during a slow pull
+   * do not fan out.
+   * @param parentSessionId - the forked-from session id.
+   */
+  refreshForkChildren(parentSessionId: SessionId): Promise<void> {
+    const existing = this.forkChildrenInflight.get(parentSessionId)
+    if (existing !== undefined) return existing
+    const previous = this.forkChildren.get(parentSessionId) ?? []
+    const operation = (async () => {
+      try {
+        const { result } = await this.api.sessions.children({ sessionId: parentSessionId })
+        this.forkChildren.set(parentSessionId, result.ok ? result.value.entries : previous)
+      } catch {
+        this.forkChildren.set(parentSessionId, previous)
+      } finally {
+        this.forkChildrenInflight.delete(parentSessionId)
+        this.notifier.markDirty()
+      }
+    })()
+    this.forkChildrenInflight.set(parentSessionId, operation)
     return operation
   }
 
@@ -811,6 +845,15 @@ export class SessionManager {
           && (this.selected === frame.parentSessionId || this.openCatalogs.has(frame.parentSessionId))) {
           this.scheduleCatalogRefresh(frame.parentSessionId)
         }
+        // A fork child is not a subagent delegate, so no catalog tracks its
+        // arrival. Refresh the selected parent's fork index directly, or the
+        // "forked here" marker stays absent until the user navigates away and
+        // back — which is exactly when they just forked and are looking at it.
+        if (frame.parentSessionId !== undefined
+          && frame.origin !== 'subagent'
+          && this.selected === frame.parentSessionId) {
+          void this.refreshForkChildren(frame.parentSessionId)
+        }
         return
       }
       case 'host/session-removed': {
@@ -904,6 +947,7 @@ export class SessionManager {
     const selectedAddress = this.selected === undefined ? undefined : this.addresses.get(this.selected)
     if (selectedAddress !== undefined) void this.refreshSubagents(selectedAddress.parentSessionId)
     if (this.selected !== undefined) void this.refreshSubagents(this.selected)
+    if (this.selected !== undefined) void this.refreshForkChildren(this.selected)
     for (const parentSessionId of this.openCatalogs) void this.refreshSubagents(parentSessionId)
     for (const session of this.sessions.values()) void session.resync()
   }
@@ -1072,6 +1116,7 @@ export class SessionManager {
       subagentsByParent: Object.fromEntries(this.catalogs),
       jobsBySession: Object.fromEntries(this.jobsBySession),
       currentAddress: current === undefined ? undefined : this.addresses.get(current),
+      forkChildrenByParent: Object.fromEntries(this.forkChildren),
     }
   }
 }

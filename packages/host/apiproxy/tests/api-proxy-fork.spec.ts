@@ -102,6 +102,42 @@ describe('sessions.fork', () => {
     await ctx.fiber.dispose()
   })
 
+  it('anchors the response and the child header to the exact source event seq', async () => {
+    const ctx = await composed()
+    const source = liveAgent(ctx, 'session-source', 2)
+
+    const response = await api(ctx).sessions.fork(request({ sessionId: source.id, atSeq: 1 }))
+
+    expect(response.result.ok).toBe(true)
+    if (!response.result.ok) return
+    // The seed is events[0..3) — turn 1 only — so the cut passes through seq 2,
+    // the `turn/end` closing the last parent message the child carries.
+    expect(response.result.value.forkBoundarySeq).toBe(2)
+    const child = ctx.sessions.get(response.result.value.sessionId)
+    expect(child?.header.forkBoundarySeq).toBe(2)
+    expect(child?.header.seedLength).toBe(3)
+    await ctx.fiber.dispose()
+  })
+
+  it('keeps the anchor on the message when the cut is extended through a trailing title', async () => {
+    const ctx = await composed()
+    const source = liveAgent(ctx, 'session-source', 1)
+    source.append('session/title', { title: 'titled after the turn', source: { kind: 'fallback' }, messageSeqs: [] })
+    const turnEnd = source.events.findLast(event => event.type === 'turn/end')?.seq ?? -1
+
+    const response = await api(ctx).sessions.fork(request({ sessionId: source.id }))
+
+    expect(response.result.ok).toBe(true)
+    if (!response.result.ok) return
+    // The seed carries the title (cut extended past turn/end) but the anchor
+    // names the message, so the parent can still render the fork marker.
+    const child = ctx.sessions.get(response.result.value.sessionId)
+    expect(child?.header.seedLength).toBe(source.events.length)
+    expect(child?.header.forkBoundarySeq).toBe(turnEnd)
+    expect(turnEnd).toBeLessThan(source.events.length - 1)
+    await ctx.fiber.dispose()
+  })
+
   it('attaches a subagent fork to its nearest workspace-owning ancestor', async () => {
     const accounted: SessionId[] = []
     const attachSession = vi.fn<(sessionId: SessionId) => Promise<void>>()
@@ -284,6 +320,58 @@ describe('sessions.fork', () => {
       model: 'inherited-model',
       reasoningEffort: 'high',
     })
+    await ctx.fiber.dispose()
+  })
+})
+
+describe('sessions.children', () => {
+  it('lists the direct fork children of a session with the message each branched from', async () => {
+    const ctx = await composed()
+    const parent = liveAgent(ctx, 'session-parent', 2)
+    const proxy = api(ctx)
+    const early = await proxy.sessions.fork(request({ sessionId: parent.id, atSeq: 1 }))
+    const latest = await proxy.sessions.fork(request({ sessionId: parent.id }))
+    expect(early.result.ok && latest.result.ok).toBe(true)
+    if (!early.result.ok || !latest.result.ok) return
+
+    const response = await proxy.sessions.children(request({ sessionId: parent.id }))
+
+    expect(response.result.ok).toBe(true)
+    if (!response.result.ok) return
+    // Sort for a stable assertion: the underlying listing is newest-first and
+    // both children share a creation timestamp.
+    const entries = [...response.result.value.entries]
+      .sort((a, b) => (a.forkBoundarySeq ?? -1) - (b.forkBoundarySeq ?? -1))
+    expect(entries).toEqual([
+      { id: early.result.value.sessionId, forkBoundarySeq: 2, updatedAt: expect.any(Number) as unknown, running: false },
+      { id: latest.result.value.sessionId, forkBoundarySeq: 5, updatedAt: expect.any(Number) as unknown, running: false },
+    ])
+    await ctx.fiber.dispose()
+  })
+
+  it('excludes subagent delegates and unrelated sessions', async () => {
+    const ctx = await composed()
+    const parent = liveAgent(ctx, 'session-parent', 1)
+    liveAgent(ctx, 'session-delegate', 1, 'none', { parentSession: parent.id, origin: 'subagent' })
+    liveAgent(ctx, 'session-unrelated', 1)
+
+    const response = await api(ctx).sessions.children(request({ sessionId: parent.id }))
+
+    expect(response.result.ok).toBe(true)
+    if (!response.result.ok) return
+    expect(response.result.value.entries).toEqual([])
+    await ctx.fiber.dispose()
+  })
+
+  it('lists children of a session that has none without touching persistence', async () => {
+    const ctx = await composed()
+    liveAgent(ctx, 'session-parent', 1)
+
+    const response = await api(ctx).sessions.children(request({ sessionId: sid('session-absent') }))
+
+    expect(response.result.ok).toBe(true)
+    if (!response.result.ok) return
+    expect(response.result.value.entries).toEqual([])
     await ctx.fiber.dispose()
   })
 })

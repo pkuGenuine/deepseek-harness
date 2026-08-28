@@ -53,6 +53,7 @@ export interface RetryChatData {
 /** Turn-local footer row that owns actions and optional feature contributions. */
 export interface TurnTailChatData {
   readonly turn: number
+  /** This Turn's `turn/end` event seq — the value a fork child records as `forkBoundarySeq`. */
   readonly seq: number
   readonly time: number
   /** Last finalized content-bearing Assistant in this Turn. */

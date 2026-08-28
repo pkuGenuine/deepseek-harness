@@ -32,6 +32,7 @@ export interface SessionRow {
   readonly revision: number
   readonly delegation_depth: number | null
   readonly agent_preset: string | null
+  readonly fork_boundary_seq: number | null
 }
 
 /** One physical event row; packed rows may represent multiple logical events. */
@@ -301,6 +302,7 @@ export function decodeSessionRow(value: unknown): SessionRow {
     origin,
     delegation_depth: nullableNonnegativeSafeIntegerField(row, 'delegation_depth'),
     agent_preset: nullableStringField(row, 'agent_preset'),
+    fork_boundary_seq: nullableNonnegativeSafeIntegerField(row, 'fork_boundary_seq'),
     incarnation,
     revision: nonnegativeSafeIntegerField(row, 'revision'),
   }
@@ -355,6 +357,7 @@ export function rowToMeta(row: SessionRow): SessionHeader {
     ...row.origin === null ? {} : { origin: row.origin },
     ...row.delegation_depth === null ? {} : { delegationDepth: row.delegation_depth },
     ...row.agent_preset === null ? {} : { agentPreset: row.agent_preset },
+    ...row.fork_boundary_seq === null ? {} : { forkBoundarySeq: row.fork_boundary_seq },
   }
 }
 

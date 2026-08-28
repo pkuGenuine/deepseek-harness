@@ -91,7 +91,10 @@ function fakeApi(overrides: Partial<{ muxFrames: MuxFrame[]; hostFrames: HostFra
         return { rpcId: request.rpcId, result: { ok: true, value: { title: request.payload.title, seq: 0 } } }
       },
       async fork(request) {
-        return { rpcId: request.rpcId, result: { ok: true, value: { sessionId: 's-fork' as never } } }
+        return { rpcId: request.rpcId, result: { ok: true, value: { sessionId: 's-fork' as never, forkBoundarySeq: 2 } } }
+      },
+      async children(request) {
+        return { rpcId: request.rpcId, result: { ok: true, value: { entries: [] } } }
       },
       async prompt(request) {
         return { rpcId: request.rpcId, result: { ok: true, value: { accepted: true as const } } }
@@ -365,6 +368,36 @@ describe('unary round trip (handler ⇄ client, no network)', () => {
     })).result.ok).toBe(true)
     expect((await c.sessions.cancel({ sessionId: 's' as never })).result.ok).toBe(true)
     expect((await c.host.describe({})).result.ok).toBe(true)
+  })
+
+  it('round-trips session.children entries, optional fork anchor included', async () => {
+    const api = fakeApi()
+    api.sessions.children = async request => ({
+      rpcId: request.rpcId,
+      result: {
+        ok: true,
+        value: {
+          entries: [
+            { id: 's-child' as never, forkBoundarySeq: 5, updatedAt: 10, running: true },
+            // A child with no recorded anchor: the field is optional, and a
+            // schema that forced it would refuse cold or older forks.
+            { id: 's-anchorless' as never, updatedAt: 20, running: false },
+          ],
+        },
+      },
+    })
+
+    const response = await client(api).sessions.children({ sessionId: 's' as never })
+
+    expect(response.result).toEqual({
+      ok: true,
+      value: {
+        entries: [
+          { id: 's-child', forkBoundarySeq: 5, updatedAt: 10, running: true },
+          { id: 's-anchorless', updatedAt: 20, running: false },
+        ],
+      },
+    })
   })
 
   it('round-trips every agent-preset method, authoring included', async () => {

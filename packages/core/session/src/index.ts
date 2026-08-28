@@ -132,6 +132,10 @@ function validateSessionHeader(id: SessionId, input: unknown): SessionHeader {
   if (record.agentPreset !== undefined && typeof record.agentPreset !== 'string') {
     throw new Error('session header agentPreset must be a string')
   }
+  if (record.forkBoundarySeq !== undefined
+    && (typeof record.forkBoundarySeq !== 'number' || !Number.isSafeInteger(record.forkBoundarySeq) || record.forkBoundarySeq < 0)) {
+    throw new Error('session header forkBoundarySeq must be a non-negative safe integer')
+  }
   return deepFreeze(record as unknown as SessionHeader)
 }
 
@@ -884,6 +888,7 @@ export class SessionStore extends Service {
       ...meta?.origin === undefined ? {} : { origin: meta.origin },
       ...meta?.delegationDepth === undefined ? {} : { delegationDepth: meta.delegationDepth },
       ...meta?.agentPreset === undefined ? {} : { agentPreset: meta.agentPreset },
+      ...meta?.forkBoundarySeq === undefined ? {} : { forkBoundarySeq: meta.forkBoundarySeq },
     }
     return Session.create(sessionId, seed, header)
   }
@@ -1084,12 +1089,18 @@ export class SessionStore extends Service {
     }
     const liveSource = this._resolveForkSource(source)
     const seed = this._forkSeed(liveSource, boundary)
+    // The cut passes through `boundary`, but the fork anchor is the MESSAGE the
+    // branch diverges from: the seed's last `turn/end`. Trailing out-of-band
+    // appends (session/title, injections) ride along in the seed and are not
+    // messages, so anchoring on the last seed event would point at a title.
+    const forkBoundarySeq = seed.findLast(event => event.type === 'turn/end')?.seq
     return this.create(childSessionId, {
       seed,
       meta: {
         ...liveSource.header.cwd !== undefined ? { cwd: liveSource.header.cwd } : {},
         parentSession: liveSource.id,
         seedLength: seed.length,
+        ...forkBoundarySeq === undefined ? {} : { forkBoundarySeq },
       },
     })
   }
