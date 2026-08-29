@@ -120,13 +120,13 @@ export namespace ModuleLoader {
   export function fromInternal(): ModuleLoader | undefined {
     if (_cachedLoader) return _cachedLoader
     const [major] = process.versions.node.split('.').map(Number)
-
-    if (major >= 24) {
-      const raw = requireInternal('internal/modules/esm/loader')?.getOrInitializeCascadedLoader()
-      if (raw) return _cachedLoader = Object.assign(raw, { version: 'v2' })
-    } else if (major >= 22) {
-      const raw = requireInternal('internal/modules/esm/loader')?.getOrInitializeCascadedLoader()
-      if (raw) return _cachedLoader = Object.assign(raw, { version: 'v1' })
+    if (major < 22) return
+    const raw = requireInternal('internal/modules/esm/loader')?.getOrInitializeCascadedLoader()
+    if (typeof raw?.getOrCreateModuleJob === 'function') {
+      return _cachedLoader = Object.assign(raw, { version: 'v2' })
+    }
+    if (typeof raw?.getModuleJobForImport === 'function') {
+      return _cachedLoader = Object.assign(raw, { version: 'v1' })
     }
   }
 }
