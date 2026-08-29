@@ -583,6 +583,10 @@ The backends that consume this contract are on [persistence.md](persistence.md).
 
 `SessionOpenWorkspacePathRequest` carries an absolute or workspace-resolved `path`. `SessionOpenWorkspacePathValue` confirms that the Host accepted the native handoff. A Session-aware Client resolves relative paths against its current Session cwd when known; the controller hands the path to the opener unchanged and reports invalid requests, cancellation, and opener failures through the Session Remote error vocabulary.
 
+## Exact-message fork provenance
+
+`ForkProvenanceForkRequest` identifies a parent Session and the exact finalized assistant `MessageId` selected by a caller. `ForkProvenanceForkResult` returns the durable parent-message-to-child record or a handled failure; when child creation and flush succeed but sidecar persistence fails, its `child-created-provenance-failed` branch carries the usable child id. `ForkProvenanceListRequest` identifies the parent, and `ForkProvenanceListResult` returns only records fenced to that parent lifecycle. The service validates append origin and a matching completed Turn before delegating to the Session Controller. These records stay outside the Session event log; the [package reference](../../packages/session/fork-provenance/README.md) owns durability ordering and limitations.
+
 <!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 
 <a id="cordis-surface"></a>
@@ -590,6 +594,30 @@ The backends that consume this contract are on [persistence.md](persistence.md).
 ## Cordis API
 
 Generated from source by `scripts/gen-cordis-catalog.ts` (verified fresh by `pnpm run verify-cordis-catalog` in doc-sync; regenerate with `pnpm run gen-cordis-catalog`) — the language sides differ only in locale-specific paired document paths. Signature blocks use a `ts cordis-catalog` fence and keep the original source JSDoc; dispatch modes are defined in the [primer](../cordis-primer.md#dispatch-modes), and the framework-inherited `ctx` API lives in [cordis-api/inherited.md](../cordis-api/inherited.md).
+
+<a id="ctxforkprovenance--forkprovenanceservice"></a>
+
+### `ctx.forkProvenance` — `ForkProvenanceService`
+
+Host service that owns exact fork creation and its durable sidecar.
+
+```ts cordis-catalog
+/**
+ * Read exact forks belonging to one current parent lifecycle.
+ * @param request - parent Session identity.
+ * @returns immutable records or a definite not-found failure.
+ */
+@Remote('list') async list(request: ForkProvenanceListRequest): Promise<ForkProvenanceListResult>
+
+/**
+ * Create and record a child from one exact finalized assistant message.
+ * @param request - parent Session and durable message identity.
+ * @returns the stored relationship or one handled failure.
+ */
+@Remote('fork') fork(request: ForkProvenanceForkRequest): Promise<ForkProvenanceForkResult>
+```
+
+Source: [`packages/session/fork-provenance/src/index.ts`](../../packages/session/fork-provenance/src/index.ts)
 
 <a id="ctxsessioncontroller--sessioncontroller"></a>
 

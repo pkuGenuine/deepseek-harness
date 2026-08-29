@@ -33,6 +33,7 @@ The group splits into four families: durable storage (persistence seam, backends
 | [`session-persistence-sqlite/`](session-persistence-sqlite/README.md) | Opt-in backend: every session's log in one SQLite database with packed physical rows | registers on `ctx.sessionPersistence` |
 | [`session-checkpoint-policy/`](session-checkpoint-policy/README.md) | Makes model requests, top-level tool side effects, and completed steps durable before the next action | wraps `ctx.llm` and `ctx.tools` |
 | [`session-log-deepseek/`](session-log-deepseek/README.md) | Uploads the incremental canonical log as optional official DeepSeek request metadata | contributes `dsh_session_log` |
+| [`fork-provenance/`](fork-provenance/README.md) | Creates exact-message forks and stores parent-message provenance outside the Session log | `ctx.forkProvenance` |
 
 ### Projection
 

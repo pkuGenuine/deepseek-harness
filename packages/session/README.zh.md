@@ -33,6 +33,7 @@ session 组让 agent（智能体）的对话在实时 loop 之外持久可复用
 | [`session-persistence-sqlite/`](session-persistence-sqlite/README.zh.md) | 可选后端：所有会话日志存入一个带物理打包行的 SQLite 数据库 | 注册到 `ctx.sessionPersistence` |
 | [`session-checkpoint-policy/`](session-checkpoint-policy/README.zh.md) | 让模型请求、顶层工具副作用与已完成步骤在下一步动作前持久化 | 包装 `ctx.llm` 与 `ctx.tools` |
 | [`session-log-deepseek/`](session-log-deepseek/README.zh.md) | 把增量规范日志作为可选的官方 DeepSeek 请求元数据上传 | 贡献 `dsh_session_log` |
+| [`fork-provenance/`](fork-provenance/README.zh.md) | 创建精确消息 fork，并在 Session 日志之外存储父消息来源记录 | `ctx.forkProvenance` |
 
 ### 投影
 

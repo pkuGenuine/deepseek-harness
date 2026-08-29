@@ -845,6 +845,25 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'forkProvenance',
+    summary: 'Host service that owns exact fork creation and its durable sidecar.',
+    description: 'Host service that owns exact fork creation and its durable sidecar.',
+    methods: [
+      {
+        signature: '@Remote(\'list\') async list(request: ForkProvenanceListRequest): Promise<ForkProvenanceListResult>',
+        description: 'Read exact forks belonging to one current parent lifecycle.',
+        parameters: [{ name: 'request', description: 'parent Session identity.' }],
+        returns: 'immutable records or a definite not-found failure.',
+      },
+      {
+        signature: '@Remote(\'fork\') fork(request: ForkProvenanceForkRequest): Promise<ForkProvenanceForkResult>',
+        description: 'Create and record a child from one exact finalized assistant message.',
+        parameters: [{ name: 'request', description: 'parent Session and durable message identity.' }],
+        returns: 'the stored relationship or one handled failure.',
+      },
+    ],
+  },
+  {
     key: 'fs',
     summary: 'Abstract filesystem provider.',
     description: 'Abstract filesystem provider. Targets must preserve identity across aliases; reads expose regular UTF-8 text or typed errors, listings are stable and content-free, and mutations are atomic. Optional guards add stale protection without changing the unguarded provider contract.',
@@ -3985,6 +4004,62 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'FinishReasonMap',
     declaration: 'export interface FinishReasonMap {\n    \'stop\': {\n        kind: \'stop\';\n    };\n    \'tool-calls\': {\n        kind: \'tool-calls\';\n    };\n    \'max-tokens\': {\n        kind: \'max-tokens\';\n    };\n    \'aborted\': {\n        kind: \'aborted\';\n        failure: LlmFailure;\n    };\n    \'error\': {\n        kind: \'error\';\n        failure: LlmFailure;\n    };\n}',
+  },
+  {
+    name: 'ForkProvenanceChildCreatedFailure',
+    declaration: 'export interface ForkProvenanceChildCreatedFailure {\n    readonly code: \'child-created-provenance-failed\';\n    readonly childSessionId: SessionId;\n}',
+  },
+  {
+    name: 'ForkProvenanceFailure',
+    declaration: 'export type ForkProvenanceFailure = ForkProvenanceSessionNotFound | ForkProvenanceTargetNotFound | ForkProvenanceForkUnavailable | ForkProvenanceChildCreatedFailure;',
+  },
+  {
+    name: 'ForkProvenanceForkRequest',
+    declaration: 'export interface ForkProvenanceForkRequest {\n    readonly sessionId: SessionId;\n    readonly messageId: MessageId;\n}',
+  },
+  {
+    name: 'ForkProvenanceForkResult',
+    declaration: 'export type ForkProvenanceForkResult = ForkProvenanceSuccess<ForkProvenanceForkValue> | ForkProvenanceRejected<ForkProvenanceFailure>;',
+  },
+  {
+    name: 'ForkProvenanceForkUnavailable',
+    declaration: 'export interface ForkProvenanceForkUnavailable {\n    readonly code: \'fork-unavailable\';\n    readonly sessionId: SessionId;\n    readonly messageId: MessageId;\n}',
+  },
+  {
+    name: 'ForkProvenanceForkValue',
+    declaration: 'export interface ForkProvenanceForkValue {\n    readonly record: ForkProvenanceRecord;\n}',
+  },
+  {
+    name: 'ForkProvenanceListRequest',
+    declaration: 'export interface ForkProvenanceListRequest {\n    readonly sessionId: SessionId;\n}',
+  },
+  {
+    name: 'ForkProvenanceListResult',
+    declaration: 'export type ForkProvenanceListResult = ForkProvenanceSuccess<ForkProvenanceListValue> | ForkProvenanceRejected<ForkProvenanceSessionNotFound>;',
+  },
+  {
+    name: 'ForkProvenanceListValue',
+    declaration: 'export interface ForkProvenanceListValue {\n    readonly records: readonly ForkProvenanceRecord[];\n}',
+  },
+  {
+    name: 'ForkProvenanceRecord',
+    declaration: 'export interface ForkProvenanceRecord {\n    readonly parentSessionId: SessionId;\n    readonly parentMessageId: MessageId;\n    readonly parentEventSeq: number;\n    readonly parentTurnEndSeq: number;\n    readonly childSessionId: SessionId;\n    readonly createdAt: number;\n}',
+  },
+  {
+    name: 'ForkProvenanceRejected',
+    declaration: 'export interface ForkProvenanceRejected<E extends ForkProvenanceFailure> {\n    readonly ok: false;\n    readonly error: E;\n}',
+  },
+  {
+    name: 'ForkProvenanceSessionNotFound',
+    declaration: 'export interface ForkProvenanceSessionNotFound {\n    readonly code: \'session-not-found\';\n    readonly sessionId: SessionId;\n}',
+  },
+  {
+    name: 'ForkProvenanceSuccess',
+    declaration: 'export interface ForkProvenanceSuccess<T> {\n    readonly ok: true;\n    readonly value: T;\n}',
+  },
+  {
+    name: 'ForkProvenanceTargetNotFound',
+    declaration: 'export interface ForkProvenanceTargetNotFound {\n    readonly code: \'target-not-found\';\n    readonly sessionId: SessionId;\n    readonly messageId: MessageId;\n}',
   },
   {
     name: 'FsDirEntry',

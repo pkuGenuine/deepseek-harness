@@ -54,6 +54,9 @@
       config:
         maxNoteBytes: 8192
 
+    - id: fork-provenance
+      name: '@deepseek-ai/dsh-fork-provenance'
+
     # Browser Session export: `/export` command plus the shared download dialog.
     - id: session-log-download
       name: '@deepseek-ai/dsh-session-log-export'
@@ -265,6 +268,10 @@
     # assistant-message action strip, over the messageFeedback Remote.
     - id: ui-message-feedback
       name: '@deepseek-ai/dsh-client-ui-message-feedback'
+
+    # Exact-message fork action and its durable marker.
+    - id: ui-fork-provenance
+      name: '@deepseek-ai/dsh-client-ui-fork-provenance'
 
     # Model selection: the /model popupSelect + composer seat over session.models.
     - id: ui-model-selection

@@ -587,6 +587,10 @@ interface TurnEndReasonMap {
 
 `SessionOpenWorkspacePathRequest` 携带绝对路径或已按 workspace 解析的 `path`。`SessionOpenWorkspacePathValue` 确认 Host 已接受原生交接。Session-aware Client 会在已知当前 Session cwd 时据此解析相对路径；controller 将路径原样交给打开器，并通过 Session Remote 错误词汇表报告无效请求、取消与打开器失败。
 
+## 精确消息 fork 来源记录
+
+`ForkProvenanceForkRequest` 标识父 Session 与调用方选择的精确已定稿 assistant `MessageId`。`ForkProvenanceForkResult` 返回持久的父消息到子 Session 记录或已处理失败；若子 Session 创建与 flush 成功、但伴随数据持久化失败，其 `child-created-provenance-failed` 分支携带可用的子 Session id。`ForkProvenanceListRequest` 标识父 Session，`ForkProvenanceListResult` 仅返回由该父 Session 生命周期隔离的记录。服务会先验证 append 来源与匹配的已完成 Turn，再委托 Session Controller。此类记录不进入 Session 事件日志；[包参考](../../packages/session/fork-provenance/README.zh.md)负责说明持久化顺序与限制。
+
 <!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 
 <a id="cordis-surface"></a>
@@ -594,6 +598,30 @@ interface TurnEndReasonMap {
 ## Cordis API
 
 Generated from source by `scripts/gen-cordis-catalog.ts` (verified fresh by `pnpm run verify-cordis-catalog` in doc-sync; regenerate with `pnpm run gen-cordis-catalog`) — the language sides differ only in locale-specific paired document paths. Signature blocks use a `ts cordis-catalog` fence and keep the original source JSDoc; dispatch modes are defined in the [primer](../cordis-primer.zh.md#dispatch-modes), and the framework-inherited `ctx` API lives in [cordis-api/inherited.md](../cordis-api/inherited.md).
+
+<a id="ctxforkprovenance--forkprovenanceservice"></a>
+
+### `ctx.forkProvenance` — `ForkProvenanceService`
+
+Host service that owns exact fork creation and its durable sidecar.
+
+```ts cordis-catalog
+/**
+ * Read exact forks belonging to one current parent lifecycle.
+ * @param request - parent Session identity.
+ * @returns immutable records or a definite not-found failure.
+ */
+@Remote('list') async list(request: ForkProvenanceListRequest): Promise<ForkProvenanceListResult>
+
+/**
+ * Create and record a child from one exact finalized assistant message.
+ * @param request - parent Session and durable message identity.
+ * @returns the stored relationship or one handled failure.
+ */
+@Remote('fork') fork(request: ForkProvenanceForkRequest): Promise<ForkProvenanceForkResult>
+```
+
+Source: [`packages/session/fork-provenance/src/index.ts`](../../packages/session/fork-provenance/src/index.ts)
 
 <a id="ctxsessioncontroller--sessioncontroller"></a>
 
