@@ -853,7 +853,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         signature: '@Remote(\'list\') async list(request: ForkProvenanceListRequest): Promise<ForkProvenanceListResult>',
         description: 'Read exact forks belonging to one current parent lifecycle.',
         parameters: [{ name: 'request', description: 'parent Session identity.' }],
-        returns: 'immutable records or a definite not-found failure.',
+        returns: 'records or a definite not-found failure.',
       },
       {
         signature: '@Remote(\'fork\') fork(request: ForkProvenanceForkRequest): Promise<ForkProvenanceForkResult>',
@@ -4043,7 +4043,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'ForkProvenanceRecord',
-    declaration: 'export interface ForkProvenanceRecord {\n    readonly parentSessionId: SessionId;\n    readonly parentMessageId: MessageId;\n    readonly parentEventSeq: number;\n    readonly parentTurnEndSeq: number;\n    readonly childSessionId: SessionId;\n    readonly createdAt: number;\n}',
+    declaration: 'export interface ForkProvenanceRecord {\n    readonly parentMessageId: MessageId;\n    readonly childSessionId: SessionId;\n}',
   },
   {
     name: 'ForkProvenanceRejected',

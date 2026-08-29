@@ -21,7 +21,7 @@ This browser plugin contributes `tracked-fork` at order 20 to `conversation.chat
 
 ## Use this package
 
-One controller per Session lazily loads all markers on first hover or focus. Concurrent clicks for one message share one request. A reconnect invalidates loaded controllers so their next interaction reads current Host state. The existing branch action remains visible and unchanged; it does not create a marker.
+One controller per Session lazily loads all markers on first hover or focus. Concurrent clicks for one message share one request. A reconnect invalidates loaded controllers so their next interaction reads current Host state. The Web composition omits the built-in assistant-message branch action so this tracked action is the only message-level fork control.
 
 If the Host reports `child-created-provenance-failed`, the client refreshes and opens the child, then shows a localized warning because the marker was not stored. Other business or transport failures leave the parent open and expose a warning.
 
@@ -53,6 +53,6 @@ Independent.
 
 ## Known Limitations and Deferred Work
 
-- Only forks initiated by this action produce markers; the built-in branch action and non-Web clients remain untracked.
+- Only forks initiated by this action produce markers; Session-row forks and non-Web clients remain untracked.
 - Marker state updates after the Host response rather than optimistically.
-- Marker wording reports the count of children created from the message; it does not list or navigate those children.
+- Each numbered marker opens its recorded child Session.

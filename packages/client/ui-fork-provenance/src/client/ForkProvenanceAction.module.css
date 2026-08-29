@@ -5,3 +5,4 @@
 .marker { padding: 0; border: 0; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; text-decoration: underline; white-space: nowrap; cursor: pointer; }
 .marker:hover { color: var(--dsw-alias-label-primary); }
 .warning { color: var(--dsw-alias-status-warning); font-size: 12px; }
+:global([data-built-in-message-fork][data-built-in-message-fork]) { display: none; }

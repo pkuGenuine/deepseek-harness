@@ -12,15 +12,8 @@ const messageIdSchema = z.string().min(1).transform(value => value as MessageId)
 
 /** Runtime schema for one exact message-to-child relationship. */
 export const forkProvenanceRecordSchema = z.object({
-  parentSessionId: sessionIdSchema,
   parentMessageId: messageIdSchema,
-  parentEventSeq: nonNegativeSafeInteger,
-  parentTurnEndSeq: nonNegativeSafeInteger,
   childSessionId: sessionIdSchema,
-  createdAt: nonNegativeSafeInteger,
-}).refine(record => record.parentTurnEndSeq >= record.parentEventSeq, {
-  path: ['parentTurnEndSeq'],
-  message: 'fork provenance Turn boundary must not precede its message event',
 }) satisfies z.ZodType<ForkProvenanceRecord>
 
 /** Persisted fields that fence a sidecar row to one parent lifecycle. */

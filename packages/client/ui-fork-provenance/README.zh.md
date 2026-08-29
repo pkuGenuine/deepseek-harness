@@ -22,7 +22,7 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用此包
 
-每个 Session 共用一个 controller，在首次 hover 或 focus 时延迟加载全部标记。同一消息的并发点击共用一个请求。重新连接会使已加载 controller 失效，使其在下一次交互时读取最新 Host 状态。现有分支操作保持可见且不变；它不会创建标记。
+每个 Session 共用一个 controller，在首次 hover 或 focus 时延迟加载全部标记。同一消息的并发点击共用一个请求。重新连接会使已加载 controller 失效，使其在下一次交互时读取最新 Host 状态。Web 组合不显示内置 assistant 消息分支操作，因此此追踪操作是唯一的消息级 fork 控件。
 
 若 Host 返回 `child-created-provenance-failed`，客户端会刷新并打开子 Session，然后显示本地化警告，因为标记未保存。其他业务或传输失败会保留父 Session，并显示警告。
 
@@ -58,6 +58,6 @@ kind: "package-reference"
 <a id="known-limitations-and-deferred-work"></a>
 ## 已知限制与延期工作
 
-- 仅由此操作启动的 fork 会产生标记；内置分支操作和非 Web 客户端仍不受追踪。
+- 仅由此操作启动的 fork 会产生标记；Session 列表行 fork 与非 Web 客户端仍不受追踪。
 - 标记状态在 Host 响应后更新，而非乐观更新。
 - 标记文字报告从该消息创建的子 Session 数量，但不列出或导航这些子 Session。

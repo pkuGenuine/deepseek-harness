@@ -36,11 +36,8 @@ describe('ForkProvenanceService', () => {
       messageId: parent.assistantMessageId,
     })
 
-    expect(result).toMatchObject({ ok: true, value: { record: {
-      parentSessionId: parent.session.id,
+    expect(result).toEqual({ ok: true, value: { record: {
       parentMessageId: parent.assistantMessageId,
-      parentEventSeq: parent.assistantEventSeq,
-      parentTurnEndSeq: parent.turnEndSeq,
       childSessionId: SessionId('child-1'),
     } } })
     expect(persistence.flushes).toEqual([SessionId('child-1')])

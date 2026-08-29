@@ -26,7 +26,7 @@
   - img
 - button "Bad response":
   - img
-- button "Branch into a new conversation":
+- button "Fork here (tracked)":
   - img
 - text: {{clock}} Ran for {{duration}} TTFT {{duration}} {{throughput}} tok/s
 - 'button "feedback Feedback recorded for session session-{{uuid}} Anonymous user: {{uuid}}. Session sharing is enabled."':

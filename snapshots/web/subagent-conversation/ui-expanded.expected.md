@@ -42,7 +42,7 @@
   - img
 - button "Bad response":
   - img
-- button "Branch into a new conversation":
+- button "Fork here (tracked)":
   - img
 - text: {{clock}} Ran for {{duration}} TTFT {{duration}} {{throughput}} tok/s
 - button "System prompt":
@@ -66,7 +66,7 @@
   - img
 - button "Bad response":
   - img
-- button "Branch into a new conversation":
+- button "Fork here (tracked)":
   - img
 - text: {{clock}} Ran for {{duration}} TTFT {{duration}} {{throughput}} tok/s
 - textbox "Message or run a task... / commands, @ files or sessions"

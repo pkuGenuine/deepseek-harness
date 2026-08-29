@@ -27,7 +27,7 @@
   - img
 - button "Bad response":
   - img
-- button "Branch into a new conversation":
+- button "Fork here (tracked)":
   - img
 - text: {{clock}} Ran for {{duration}} TTFT {{duration}}
 - button "2 queued messages" [expanded]

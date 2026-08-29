@@ -27,7 +27,7 @@
   - img
 - button "Bad response":
   - img
-- button "Branch into a new conversation":
+- button "Fork here (tracked)":
   - img
 - text: 7/25 {{clock}} Ran for {{duration}} TTFT {{duration}} {{throughput}} tok/s
 - button "compact Compacted 5 history items (~{{tokens}} tokens)"

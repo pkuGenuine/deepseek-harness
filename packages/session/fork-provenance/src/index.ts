@@ -15,7 +15,6 @@ import type {
   ForkProvenanceForkResult,
   ForkProvenanceListRequest,
   ForkProvenanceListResult,
-  ForkProvenanceListValue,
   ForkProvenanceRecord,
   ForkProvenanceRejected,
   ForkProvenanceSessionNotFound,
@@ -38,52 +37,29 @@ declare module '@deepseek-ai/cordis' {
   }
 }
 
-const EMPTY_RECORDS: readonly ForkProvenanceRecord[] = Object.freeze([])
+const EMPTY_RECORDS: readonly ForkProvenanceRecord[] = []
 
-/** Copy and freeze one record before it crosses a service boundary. */
-function snapshotRecord(record: ForkProvenanceRecord): ForkProvenanceRecord {
-  return Object.freeze({ ...record })
-}
-
-/** Copy and freeze one list response. */
-function snapshotList(records: readonly ForkProvenanceRecord[]): ForkProvenanceListValue {
-  return Object.freeze({ records: Object.freeze(records.map(snapshotRecord)) })
-}
-
-/** Build a frozen success result. */
+/** Build a success result. */
 function success<T>(value: T): ForkProvenanceSuccess<T> {
-  return Object.freeze({ ok: true, value })
+  return { ok: true, value }
 }
 
-/** Build a frozen handled failure. */
+/** Build a handled failure. */
 function rejected<E extends ForkProvenanceFailure>(error: E): ForkProvenanceRejected<E> {
-  return Object.freeze({ ok: false, error: Object.freeze(error) })
+  return { ok: false, error }
 }
 
 /** Project fields that distinguish one persisted parent lifecycle. */
 function identityOf(header: SessionHeader): ForkProvenanceSessionIdentity {
-  return Object.freeze({
+  return {
     createdAt: header.createdAt,
     ...(header.cwd === undefined ? {} : { cwd: header.cwd }),
-  })
+  }
 }
 
 /** Whether a sidecar row belongs to the inspected parent lifecycle. */
 function sameIdentity(row: ForkProvenanceRow, header: SessionHeader): boolean {
   return row.session.createdAt === header.createdAt && row.session.cwd === header.cwd
-}
-
-/** Freeze a complete replacement row before storage receives it. */
-function rowSnapshot(
-  session: ForkProvenanceSessionIdentity,
-  records: readonly ForkProvenanceRecord[],
-): ForkProvenanceRow {
-  const copied = records.map(snapshotRecord)
-  Object.freeze(copied)
-  return Object.freeze({
-    session,
-    records: copied,
-  })
 }
 
 /** Definite Session lookup that preserves catalog corruption as an exception. */
@@ -94,7 +70,7 @@ type KnownSession =
 /** Resolved append-origin assistant event and its completed Turn boundary. */
 interface ResolvedTarget {
   readonly message: SessionEvent<'assistant/message'>
-  readonly turnEnd: SessionEvent<'turn/end'>
+  readonly turnEnd: SessionEvent<'turn/end'> | undefined
 }
 
 /** Host service that owns exact fork creation and its durable sidecar. */
@@ -124,16 +100,16 @@ export class ForkProvenanceService extends TypertRemoteService {
   /**
    * Read exact forks belonging to one current parent lifecycle.
    * @param request - parent Session identity.
-   * @returns immutable records or a definite not-found failure.
+   * @returns records or a definite not-found failure.
    */
   @Remote('list')
   async list(request: ForkProvenanceListRequest): Promise<ForkProvenanceListResult> {
     const known = await this.inspectSession(request.sessionId)
     if (!known.ok) return known
     const row = this.requireTable().get(request.sessionId)
-    return success(snapshotList(
-      row !== undefined && sameIdentity(row, known.value.meta) ? row.records : EMPTY_RECORDS,
-    ))
+    return success({
+      records: row !== undefined && sameIdentity(row, known.value.meta) ? row.records : EMPTY_RECORDS,
+    })
   }
 
   /**
@@ -174,14 +150,10 @@ export class ForkProvenanceService extends TypertRemoteService {
         if (!(await this.ctx.sessions.flush(liveChild))) {
           throw new Error(`fork-provenance: no durability listener participated for child '${child.sessionId}'`)
         }
-        const record = snapshotRecord({
-          parentSessionId: request.sessionId,
+        const record: ForkProvenanceRecord = {
           parentMessageId: request.messageId,
-          parentEventSeq: target.message.seq,
-          parentTurnEndSeq: target.turnEnd.seq,
           childSessionId: child.sessionId,
-          createdAt: Date.now(),
-        })
+        }
         const table = this.requireTable()
         const stored = table.get(request.sessionId)
         const records = stored !== undefined && sameIdentity(stored, known.value.meta)
@@ -189,9 +161,9 @@ export class ForkProvenanceService extends TypertRemoteService {
           : EMPTY_RECORDS
         await table.put(
           request.sessionId,
-          rowSnapshot(identityOf(known.value.meta), [...records, record]),
+          { session: identityOf(known.value.meta), records: [...records, record] },
         )
-        return success(Object.freeze({ record: snapshotRecord(record) }))
+        return success({ record })
       } catch {
         return rejected({
           code: 'child-created-provenance-failed',
@@ -205,7 +177,7 @@ export class ForkProvenanceService extends TypertRemoteService {
   private resolveTarget(
     inspection: SessionInspection,
     messageId: ForkProvenanceForkRequest['messageId'],
-  ): (Omit<ResolvedTarget, 'turnEnd'> & { readonly turnEnd: SessionEvent<'turn/end'> | undefined }) | undefined {
+  ): ResolvedTarget | undefined {
     const message = inspection.events.find((event): event is SessionEvent<'assistant/message'> => {
       if (event.type !== 'assistant/message' || !isAppendSurfaceEvent(event)) return false
       const derived = deriveEventMessage(event)

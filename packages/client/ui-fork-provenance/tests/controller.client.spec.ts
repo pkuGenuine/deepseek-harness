@@ -4,8 +4,8 @@ import type { MessageId } from '@deepseek-ai/dsh-client-connection/client'
 import { ForkProvenanceController } from '../src/client/controller.ts'
 
 const record = {
-  parentSessionId: SessionId('parent'), parentMessageId: 'message-1' as MessageId,
-  parentEventSeq: 4, parentTurnEndSeq: 5, childSessionId: SessionId('child'), createdAt: 10,
+  parentMessageId: 'message-1' as MessageId,
+  childSessionId: SessionId('child'),
 }
 
 describe('ForkProvenanceController', () => {
@@ -43,6 +43,23 @@ describe('ForkProvenanceController', () => {
     const result = await controller.fork('message-1' as MessageId)
     expect(result).toEqual({ ok: false, error: { code: 'child-created-provenance-failed' } })
     expect(open).toHaveBeenCalledWith(SessionId('child'))
+  })
+
+  it('refreshes again when an in-flight catalog pull did not discover the new child', async () => {
+    const refresh = vi.fn()
+    const open = vi.fn()
+      .mockRejectedValueOnce(new Error('sessions.select: unknown session child'))
+      .mockResolvedValueOnce(undefined)
+    const remote = {
+      list: vi.fn().mockResolvedValue({ ok: true, value: { ok: true, value: { records: [] } } }),
+      fork: vi.fn().mockResolvedValue({ ok: true, value: { ok: true, value: { record } } }),
+    }
+    const controller = new ForkProvenanceController(remote, { refresh, open }, SessionId('parent'))
+
+    await controller.fork('message-1' as MessageId)
+
+    expect(refresh).toHaveBeenCalledTimes(2)
+    expect(open).toHaveBeenCalledTimes(2)
   })
 
   it('opens a child selected from a provenance marker', async () => {

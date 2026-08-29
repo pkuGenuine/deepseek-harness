@@ -58,6 +58,7 @@ describe('web e2e: exact-message fork provenance', () => {
 
   it.skipIf(MODE === 'record')('creates a child and restores the exact parent marker after reload', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-fork-provenance'))
+    expect(await page.getByRole('button', { name: 'Fork here (tracked)' }).count()).toBe(0)
     const group = page.locator('[role="treeitem"]').first()
     await group.waitFor({ timeout: 15_000 })
     if (await group.getAttribute('aria-expanded') !== 'true') await group.click()

@@ -121,6 +121,7 @@ export function MessageIconActions({
           {/* Native disabled buttons do not deliver the hover/focus events Tooltip needs. */}
           <button
             type="button"
+            data-built-in-message-fork
             className={css.action}
             aria-label={t('message.branch')}
             aria-disabled={branchUnavailable || undefined}

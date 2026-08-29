@@ -71,8 +71,6 @@ class TestPersistence extends SessionPersistence {
 export interface ForkFixture {
   readonly session: Session
   readonly assistantMessageId: MessageId
-  readonly assistantEventSeq: number
-  readonly turnEndSeq: number
 }
 
 /** Append one completed Turn with one finalized assistant message. */
@@ -86,16 +84,12 @@ export function appendForkFixture(session: Session): Omit<ForkFixture, 'session'
     content: [{ type: 'text', text: 'Answer' }],
     source: { provider: 'test', model: 'test' },
   })
-  const assistantEvent = session.append('assistant/message', {
+  session.append('assistant/message', {
     turn: 1, step: 1, message: assistant,
   }, { surfaceOp: 'append' })
   session.append('step/end', { turn: 1, step: 1 })
-  const turnEnd = session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
-  return {
-    assistantMessageId: assistant.id,
-    assistantEventSeq: assistantEvent.seq,
-    turnEndSeq: turnEnd.seq,
-  }
+  session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
+  return { assistantMessageId: assistant.id }
 }
 
 export interface TestHarness {

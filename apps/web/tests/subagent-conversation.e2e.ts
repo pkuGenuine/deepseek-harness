@@ -511,15 +511,16 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
     await page.getByRole('button', { name: '3 subagents' }).hover()
     await page.getByRole('treeitem', { name: new RegExp(LABEL) }).click()
     await page.getByRole('textbox', { name: 'Message or run a task... / commands, @ files or sessions' }).waitFor()
-    const forkResponse = page.waitForResponse(response =>
-      new URL(response.url()).pathname === '/api/session/fork')
-    await page.getByRole('button', { name: 'Branch into a new conversation' }).last().click()
-    const forkReceipt = await (await forkResponse).json() as { result: { ok: boolean } }
-    expect(forkReceipt.result).toMatchObject({ ok: true })
+    await page.getByRole('button', { name: 'Fork here (tracked)' }).last().click()
     await expect.poll(
       () => page.getByRole('tree', { name: 'Sessions' }).getByRole('treeitem').count(),
       { timeout: 15_000 },
     ).toBe(3)
+    await expect.poll(
+      () => page.getByRole('tree', { name: 'Sessions' }).getByRole('treeitem').nth(1)
+        .getAttribute('aria-selected'),
+      { timeout: 15_000 },
+    ).toBe('true')
     expect(await page.getByText('Ungrouped', { exact: true }).count()).toBe(0)
     const hierarchy = page.getByRole('navigation', { name: 'Session hierarchy' })
     await expect.poll(() => hierarchy.getByRole('button').count()).toBe(1)
@@ -539,16 +540,16 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
     await page.locator('[data-composer-input][contenteditable="true"]').first().waitFor()
     expect(scaffold.ctx.agents.get(childId)).toBeUndefined()
 
-    const forkResponse = page.waitForResponse(response =>
-      new URL(response.url()).pathname === '/api/session/fork')
-    await page.getByRole('button', { name: 'Branch into a new conversation' }).last().click()
-    const forkReceipt = await (await forkResponse).json() as {
-      result: { ok: true; value: { sessionId: string } } | { ok: false }
-    }
-    expect(forkReceipt.result).toMatchObject({ ok: true })
-    if (!forkReceipt.result.ok) return
-    const forkId = sessionId(forkReceipt.result.value.sessionId)
-    await expect.poll(() => scaffold.ctx.agents.get(forkId)).not.toBeUndefined()
+    const existingIds = new Set(scaffold.ctx.agents.list().map(agent => agent.session.header.id))
+    await page.getByRole('button', { name: 'Fork here (tracked)' }).last().click()
+    let forkId: SessionId | undefined
+    await expect.poll(() => {
+      forkId = scaffold.ctx.agents.list()
+        .map(agent => agent.session.header.id)
+        .find(id => !existingIds.has(id))
+      return forkId
+    }, { timeout: 15_000 }).not.toBeUndefined()
+    if (forkId === undefined) throw new Error('tracked fork did not create a child session')
 
     await sessions.getByRole('treeitem', { name: /Ask a research subagent to/ }).click()
     await page.getByRole('button', { name: '3 subagents' }).press('ArrowDown')

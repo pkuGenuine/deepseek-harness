@@ -4,13 +4,14 @@ import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
 import type { MessageId } from '@deepseek-ai/dsh-client-connection/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {
-  ForkProvenanceForkResult, ForkProvenanceListResult, ForkProvenanceRecord,
+  ForkProvenanceForkRequest, ForkProvenanceForkResult, ForkProvenanceListRequest,
+  ForkProvenanceListResult, ForkProvenanceRecord,
 } from '@deepseek-ai/dsh-fork-provenance/types'
 
 /** Remote methods used by one provenance controller. */
 export interface ForkProvenanceRemote {
-  list: (request: { sessionId: SessionId }) => Promise<RemoteResult<ForkProvenanceListResult>>
-  fork: (request: { sessionId: SessionId; messageId: MessageId }) => Promise<RemoteResult<ForkProvenanceForkResult>>
+  list: (request: ForkProvenanceListRequest) => Promise<RemoteResult<ForkProvenanceListResult>>
+  fork: (request: ForkProvenanceForkRequest) => Promise<RemoteResult<ForkProvenanceForkResult>>
 }
 
 /** Session navigation performed after a child is durably created. */
@@ -30,12 +31,12 @@ export interface ForkProvenanceView {
 /** Settled user action result. */
 export type ForkProvenanceActionResult = { ok: true } | { ok: false; error: { code: string } }
 
-const INITIAL: ForkProvenanceView = Object.freeze({
+const INITIAL: ForkProvenanceView = {
   status: 'cold',
   records: new Map<MessageId, readonly ForkProvenanceRecord[]>(),
   pending: new Set<MessageId>(),
   error: null,
-})
+}
 
 /** Per-Session object layer for exact-message fork provenance. */
 export class ForkProvenanceController implements HostObservable<ForkProvenanceView> {
@@ -91,7 +92,10 @@ export class ForkProvenanceController implements HostObservable<ForkProvenanceVi
     return operation.finally(() => { this.operations.delete(messageId) })
   }
 
-  /** Open one child named by a durable provenance record. */
+  /**
+   * Open one child named by a durable provenance record.
+   * @param sessionId - child Session to open.
+   */
   async openChild(sessionId: SessionId): Promise<void> {
     await this.sessions.open(sessionId)
   }
@@ -137,7 +141,13 @@ export class ForkProvenanceController implements HostObservable<ForkProvenanceVi
     this.publish({ ...this.view, pending, error: result.ok ? null : result.error.code })
     if (childId !== undefined) {
       await this.sessions.refresh()
-      await this.sessions.open(childId)
+      try {
+        await this.sessions.open(childId)
+      } catch {
+        // The first refresh may reuse a list pull that began before Host child creation.
+        await this.sessions.refresh()
+        await this.sessions.open(childId)
+      }
     }
     return result
   }
@@ -148,7 +158,7 @@ export class ForkProvenanceController implements HostObservable<ForkProvenanceVi
   }
 
   private publish(view: ForkProvenanceView): void {
-    this.view = Object.freeze(view)
+    this.view = view
     for (const listener of this.listeners) listener()
   }
 }

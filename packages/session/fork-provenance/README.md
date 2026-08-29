@@ -25,7 +25,7 @@ Call `fork({ sessionId, messageId })` only for an append-origin assistant messag
 
 Handled failures are `session-not-found`, `target-not-found`, and `fork-unavailable`. If the child is durable but the sidecar write fails, `child-created-provenance-failed` includes `childSessionId`; callers can still refresh and open the child. Infrastructure failures before child creation reject the call.
 
-The sidecar row is fenced by the parent's `createdAt` and `cwd`, so records from a reused Session id remain invisible. Responses are immutable snapshots, and one Host process serializes complete fork operations per parent.
+The sidecar row is fenced by the parent's `createdAt` and `cwd`, so records from a reused Session id remain invisible. Each record stores only the selected parent message id and created child Session id. One Host process serializes complete fork operations per parent.
 
 ## Related documentation
 

@@ -605,7 +605,7 @@ Host service that owns exact fork creation and its durable sidecar.
 /**
  * Read exact forks belonging to one current parent lifecycle.
  * @param request - parent Session identity.
- * @returns immutable records or a definite not-found failure.
+ * @returns records or a definite not-found failure.
  */
 @Remote('list') async list(request: ForkProvenanceListRequest): Promise<ForkProvenanceListResult>
 

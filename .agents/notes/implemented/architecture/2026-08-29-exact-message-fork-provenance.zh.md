@@ -10,11 +10,11 @@ Session Controller 接受事件序号，而现有 Web 分支操作从渲染的 T
 
 ## 决策
 
-**独立 Host 插件验证并记录精确消息 fork。** 其 `fork({ sessionId, messageId })` 操作仅解析已完成 Turn 中源自 append 的 `assistant/message`，以解析出的事件序号委托现有 Session Controller 创建子 Session，flush 子 Session，再写入包含父消息、事件、Turn 结束、子 Session 与创建时间的伴随记录。父 Session 生命周期身份隔离每一行。
+**独立 Host 插件验证并记录精确消息 fork。** 其 `fork({ sessionId, messageId })` 操作仅解析已完成 Turn 中源自 append 的 `assistant/message`，以解析出的事件序号委托现有 Session Controller 创建子 Session，flush 子 Session，再写入包含父消息 id 与子 Session id 的伴随记录。父 Session 生命周期身份隔离每一行。
 
 **先持久化子 Session，再写来源记录。** 子 Session 创建与伴随数据写入无法共享原子事务。子 Session flush 后写入失败会返回带有子 Session id 的 `child-created-provenance-failed`，使调用方仍可访问已完成的 fork，同时不会声称其标记存在。创建子 Session 前的失败会拒绝调用或返回普通业务结果。
 
-**Client 插件拥有操作与标记。** 它向现有 assistant 操作 slot 贡献独立的追踪操作，以渲染的 `MessageId` 调用生成的 Remote 命名空间，刷新 Session 目录后打开子 Session，并根据每条持久伴随记录在父消息上派生一条子 Session 导航链接。内置分支操作保持不变且可见。这使预期 rebase 冲突限于新包，以及少量 Remote 与 Web profile 注册。
+**Client 插件拥有操作与标记。** 它向现有 assistant 操作 slot 贡献追踪操作，以渲染的 `MessageId` 调用生成的 Remote 命名空间，刷新 Session 目录后打开子 Session，并根据每条持久伴随记录在父消息上派生一条子 Session 导航链接。内置 assistant 消息分支控件提供稳定的呈现 hook，来源记录插件挂载时会将其隐藏，使追踪操作成为唯一的消息级 fork 控件。底层 fork API 仍可供 Session 列表行与非 Web 调用方使用。
 
 伴随数据有意保持模型不可见。它不创建 Session 事件、提示词贡献、工具、SDK 事件投影或 provider 请求字段。
 
@@ -24,7 +24,7 @@ Session Controller 接受事件序号，而现有 Web 分支操作从渲染的 T
 
 **扩展 `SessionHeader` 或添加 Session 事件。** 拒绝，因为标记是产品呈现元数据，而非对话历史。两种方案都会改变磁盘与 SDK 职责，并增加上游 rebase 冲突，却不带来模型或回放收益。
 
-**拦截内置 fork 操作。** 拒绝，因为现有请求只携带事件序号。替换或修改它会让此个人功能耦合共享 chat 与 Session Controller 代码；新的显式操作携带精确 `MessageId`，且不改变现有行为。
+**让内置 fork 操作记录来源。** 拒绝，因为其请求只携带事件序号。显式追踪操作携带精确 `MessageId`；稳定的呈现 hook 使插件可以隐藏旧控件，无需修改 Turn tail 行为或 Session Controller API。
 
 ## 后果
 

@@ -302,7 +302,7 @@ describe('web e2e: long Chat interaction contract', () => {
       .toBe(expectedUserText)
 
     await turnTailRow.hover()
-    await turnTailRow.getByRole('button', { name: 'Branch into a new conversation', exact: true }).click()
+    await turnTailRow.getByRole('button', { name: 'Fork here (tracked)', exact: true }).click()
     await expect.poll(
       () => scaffold.ctx.agents.list().find(agent => agent.session.header.parentSession === SessionId(SESSION_ID)),
       { timeout: 15_000 },
@@ -315,10 +315,14 @@ describe('web e2e: long Chat interaction contract', () => {
     expect(child.session.events.some(event => carries(event, FIXTURE.markers.user(BRANCH_TURN + 1)))).toBe(false)
     expect(child.session.events.some(event => carries(event, FIXTURE.markers.user(FIXTURE.turns)))).toBe(false)
 
+    await expect.poll(
+      () => page.locator('[role="treeitem"]').nth(1).getAttribute('aria-selected'),
+      { timeout: 15_000 },
+    ).toBe('true')
     const currentCrumb = page.getByRole('navigation', { name: 'Session hierarchy' })
       .getByRole('button').last()
     await expect.poll(() => currentCrumb.textContent(), { timeout: 15_000 })
-      .toBe(`${FIXTURE.title} (1)`)
+      .toBe(FIXTURE.title)
     await page.getByText(branchAssistantMarker, { exact: false }).last().waitFor({ timeout: 15_000 })
     const settled = scaffold.whenTurnSettled(60_000)
     const composer = page.locator('[data-composer-input][contenteditable="true"]').last()

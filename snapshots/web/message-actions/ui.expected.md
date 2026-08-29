@@ -29,7 +29,7 @@
   - img
 - button "Bad response":
   - img
-- button "Branch into a new conversation" [disabled]:
+- button "Fork here (tracked)":
   - img
 - text: Available only on the last message of a completed turn 7/25 {{clock}} Ran for {{duration}} TTFT {{duration}} {{throughput}} tok/s
 - button "Read a.txt":
@@ -56,7 +56,7 @@
   - img
 - button "Bad response":
   - img
-- button "Branch into a new conversation":
+- button "Fork here (tracked)":
   - img
 - text: 7/25 {{clock}} Ran for {{duration}}
 - textbox "Message or run a task... / commands, @ files or sessions"

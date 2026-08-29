@@ -8,18 +8,10 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 
 /** Durable relationship created by one tracked message fork. */
 export interface ForkProvenanceRecord {
-  /** Source Session selected by the user. */
-  readonly parentSessionId: SessionId
   /** Finalized assistant message selected by the user. */
   readonly parentMessageId: MessageId
-  /** Source `assistant/message` event sequence. */
-  readonly parentEventSeq: number
-  /** Completed Turn boundary used by the existing fork service. */
-  readonly parentTurnEndSeq: number
   /** Child Session created from the selected Turn. */
   readonly childSessionId: SessionId
-  /** Host-assigned creation time in Unix epoch milliseconds. */
-  readonly createdAt: number
 }
 
 /** Read tracked children belonging to one parent Session lifecycle. */
@@ -30,7 +22,7 @@ export interface ForkProvenanceListRequest {
 
 /** Tracked children in creation order. */
 export interface ForkProvenanceListValue {
-  /** Fresh immutable provenance snapshots. */
+  /** Provenance records in creation order. */
   readonly records: readonly ForkProvenanceRecord[]
 }
 

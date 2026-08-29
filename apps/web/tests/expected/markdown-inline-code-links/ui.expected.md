@@ -33,7 +33,7 @@
   - img
 - button "Bad response":
   - img
-- button "Branch into a new conversation":
+- button "Fork here (tracked)":
   - img
 - text: {{clock}} Ran for {{duration}}
 - textbox "Message or run a task... / commands, @ files or sessions"

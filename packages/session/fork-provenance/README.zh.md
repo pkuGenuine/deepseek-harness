@@ -26,7 +26,7 @@ kind: "package-reference"
 
 已处理的失败包括 `session-not-found`、`target-not-found` 与 `fork-unavailable`。若子 Session 已持久化但伴随数据写入失败，`child-created-provenance-failed` 会包含 `childSessionId`；调用方仍可刷新并打开子 Session。创建子 Session 前的基础设施失败会拒绝调用。
 
-伴随数据行由父 Session 的 `createdAt` 与 `cwd` 隔离，因此复用 Session id 时旧生命周期的记录不可见。响应是不可变快照，一个 Host 进程会按父 Session 串行执行完整 fork 操作。
+伴随数据行由父 Session 的 `createdAt` 与 `cwd` 隔离，因此复用 Session id 时旧生命周期的记录不可见。每条记录仅存储选中的父消息 id 与创建的子 Session id。一个 Host 进程会按父 Session 串行执行完整 fork 操作。
 
 <a id="related-documentation"></a>
 ## 相关文档
