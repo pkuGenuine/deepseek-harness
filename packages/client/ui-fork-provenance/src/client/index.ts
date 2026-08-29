@@ -46,6 +46,7 @@ export function apply(ctx: Context): void {
           hooks: { forkProvenance: controller },
           ensure: () => controller.ensure(),
           fork: messageId => controller.fork(messageId),
+          openChild: sessionId => controller.openChild(sessionId),
         }
       },
     }, ForkProvenanceAction)

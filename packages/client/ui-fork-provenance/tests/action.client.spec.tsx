@@ -17,17 +17,21 @@ function mount(count = 0, pending = false) {
     useSyncExternalStore(() => () => {}, () => select(view))) as never
   const ensure = vi.fn(async () => ({ ok: true as const }))
   const fork = vi.fn(async () => ({ ok: true as const }))
+  const openChild = vi.fn()
   const t = ((key: keyof typeof en) => en[key]) as never
-  const props = { messageId, useForkProvenance, ensure, fork, t } as unknown as
+  const props = { messageId, useForkProvenance, ensure, fork, openChild, t } as unknown as
     Parameters<typeof ForkProvenanceAction>[0]
-  return { ...render(<ForkProvenanceAction {...props} />), ensure, fork }
+  return { ...render(<ForkProvenanceAction {...props} />), ensure, fork, openChild }
 }
 
 describe('ForkProvenanceAction', () => {
-  it('renders the tracked action and exact marker count', () => {
+  it('renders one navigable marker for every child', () => {
     const ui = mount(2)
     expect(ui.getByLabelText(en['action.fork'])).toBeTruthy()
-    expect(ui.getByText('Forked here · 2')).toBeTruthy()
+    const first = ui.getByRole('button', { name: 'Forked here · 1' })
+    expect(ui.getByRole('button', { name: 'Forked here · 2' })).toBeTruthy()
+    fireEvent.click(first)
+    expect(ui.openChild).toHaveBeenCalledWith('child-0')
   })
 
   it('loads on interaction and forks the owning message', async () => {

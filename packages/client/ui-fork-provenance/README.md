@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-This browser plugin contributes `tracked-fork` at order 20 to `conversation.chat.assistant-actions`. A user can choose **Fork here (tracked)** beside any finalized assistant message; the plugin invokes the Host provenance Remote, refreshes the Session catalog, and opens the durable child. The parent action displays **Forked here · N** from persisted provenance after reload.
+This browser plugin contributes `tracked-fork` at order 20 to `conversation.chat.assistant-actions`. A user can choose **Fork here (tracked)** beside any finalized assistant message; the plugin invokes the Host provenance Remote, refreshes the Session catalog, and opens the durable child. The parent action displays one underlined **Forked here · N** link per persisted child after reload; selecting a link opens that child Session.
 
 ## Table of Contents
 

@@ -2,5 +2,5 @@
 # side as of the last confirmed-consistent state. Both languages carry equal authority;
 # after editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-08-29-exact-message-fork-provenance.md
-2026-08-29-exact-message-fork-provenance.md: 2df8a20765decba7d477e6addbd403ebe496b34d
-2026-08-29-exact-message-fork-provenance.zh.md: bbbd5263ecc8f4e606ed1f007c8458965c44974c
+2026-08-29-exact-message-fork-provenance.md: be4a62195cd294338e64bb0f63664ad6a382af70
+2026-08-29-exact-message-fork-provenance.zh.md: 16748787a779b7274ef2f4a459e1b0d11950b6bf

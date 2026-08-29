@@ -5,7 +5,7 @@ import type { ForkProvenanceActionProps } from './slots.ts'
 import css from './ForkProvenanceAction.module.css'
 
 /** Render the tracked fork button for one finalized assistant message. */
-export function ForkProvenanceAction({ messageId, ensure, fork, useForkProvenance, t }: ForkProvenanceActionProps) {
+export function ForkProvenanceAction({ messageId, ensure, fork, openChild, useForkProvenance, t }: ForkProvenanceActionProps) {
   const records = useForkProvenance(view => view.records.get(messageId) ?? [])
   const pending = useForkProvenance(view => view.pending.has(messageId))
   const [warning, setWarning] = useState<string | null>(null)
@@ -33,7 +33,16 @@ export function ForkProvenanceAction({ messageId, ensure, fork, useForkProvenanc
           <IconBranchOutline16 />
         </button>
       </Tooltip>
-      {records.length > 0 && <span className={css.marker}>{t('marker')} · {records.length}</span>}
+      {records.map((record, index) => {
+        const childLabel = `${t('marker')} · ${String(index + 1)}`
+        return <button
+          key={record.childSessionId}
+          type="button"
+          className={css.marker}
+          aria-label={childLabel}
+          onClick={() => { void openChild(record.childSessionId) }}
+        >{childLabel}</button>
+      })}
       {warning !== null && <span className={css.warning} role="status">
         {t(warning === 'child-created-provenance-failed' ? 'error.partial' : 'error.generic')}
       </span>}

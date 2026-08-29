@@ -2,5 +2,6 @@
 .action { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 6px; border: 0; border-radius: 28px; background: transparent; color: var(--dsw-alias-label-tertiary); cursor: pointer; }
 .action:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-secondary); }
 .action:disabled { cursor: default; opacity: 0.4; }
-.marker { color: var(--dsw-alias-label-secondary); font-size: 12px; white-space: nowrap; }
+.marker { padding: 0; border: 0; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; text-decoration: underline; white-space: nowrap; cursor: pointer; }
+.marker:hover { color: var(--dsw-alias-label-primary); }
 .warning { color: var(--dsw-alias-status-warning); font-size: 12px; }

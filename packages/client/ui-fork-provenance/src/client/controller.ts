@@ -91,6 +91,11 @@ export class ForkProvenanceController implements HostObservable<ForkProvenanceVi
     return operation.finally(() => { this.operations.delete(messageId) })
   }
 
+  /** Open one child named by a durable provenance record. */
+  async openChild(sessionId: SessionId): Promise<void> {
+    await this.sessions.open(sessionId)
+  }
+
   /** Release browser-local subscriptions. */
   dispose(): void { this.listeners.clear() }
 

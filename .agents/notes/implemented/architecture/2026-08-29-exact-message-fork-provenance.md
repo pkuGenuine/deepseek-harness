@@ -14,7 +14,7 @@ The Session Controller accepts an event sequence, while the existing Web branch 
 
 **The durable child precedes provenance.** Child creation and the sidecar write cannot share an atomic transaction. A failed write after child flush returns `child-created-provenance-failed` with the child id, allowing the caller to retain access to the completed fork without claiming that its marker exists. Failures before child creation reject or return their ordinary business result.
 
-**A Client plugin owns the gesture and marker.** It contributes a distinct tracked action to the existing assistant-action slot, calls the generated Remote namespace with the rendered `MessageId`, opens the child after refreshing the Session catalog, and derives the parent marker from durable sidecar records. The built-in branch action stays unchanged and visible. This confines expected rebase conflicts to new packages plus narrow Remote and Web-profile registrations.
+**A Client plugin owns the gesture and marker.** It contributes a distinct tracked action to the existing assistant-action slot, calls the generated Remote namespace with the rendered `MessageId`, opens the child after refreshing the Session catalog, and derives one child-navigation link per durable sidecar record on the parent message. The built-in branch action stays unchanged and visible. This confines expected rebase conflicts to new packages plus narrow Remote and Web-profile registrations.
 
 The sidecar is deliberately not model-visible. It creates no Session event, prompt contribution, tool, SDK event projection, or provider request field.
 
@@ -29,7 +29,7 @@ The sidecar is deliberately not model-visible. It creates no Session event, prom
 ## Consequences
 
 - Only the tracked action creates exact provenance; other fork callers remain valid and unmarked.
-- A parent can have several child records for one message, and the marker reports their count.
+- A parent can have several child records for one message, and each numbered marker opens its recorded child.
 - One Host process serializes full fork operations per parent; deployments sharing one storage root across processes require stronger storage coordination before concurrent tracked forks are safe.
 - Sidecar rows can outlive externally deleted Session logs because Session persistence has no durable deletion transaction shared with storage-domain.
 

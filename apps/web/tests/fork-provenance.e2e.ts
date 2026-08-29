@@ -68,6 +68,13 @@ describe('web e2e: exact-message fork provenance', () => {
     await action.hover()
     await action.click()
     await expect.poll(() => page.locator('[role="treeitem"]').count(), { timeout: 15_000 }).toBeGreaterThanOrEqual(3)
+    const childLabel = await page.locator('[role="treeitem"][aria-selected="true"]').innerText()
+    await openSeededParent()
+    await page.getByRole('button', { name: 'Forked here · 1' }).click()
+    await expect.poll(
+      () => page.locator('[role="treeitem"][aria-selected="true"]').innerText(),
+      { timeout: 15_000 },
+    ).toBe(childLabel)
     await openSeededParent()
 
     const warningStart = tripwire.warnings.length

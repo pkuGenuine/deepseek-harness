@@ -44,4 +44,15 @@ describe('ForkProvenanceController', () => {
     expect(result).toEqual({ ok: false, error: { code: 'child-created-provenance-failed' } })
     expect(open).toHaveBeenCalledWith(SessionId('child'))
   })
+
+  it('opens a child selected from a provenance marker', async () => {
+    const open = vi.fn()
+    const controller = new ForkProvenanceController({ list: vi.fn(), fork: vi.fn() }, {
+      refresh: vi.fn(), open,
+    }, SessionId('parent'))
+
+    await controller.openChild(SessionId('child'))
+
+    expect(open).toHaveBeenCalledWith(SessionId('child'))
+  })
 })

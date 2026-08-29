@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-此浏览器插件向 `conversation.chat.assistant-actions` 贡献顺序为 20 的 `tracked-fork`。用户可在任意已定稿 assistant 消息旁选择 **从这里创建带标记的分支**；插件调用 Host 来源记录 Remote，刷新 Session 目录并打开已持久化的子 Session。重新加载后，父消息操作根据持久来源记录显示 **已从此处分支 · N**。
+此浏览器插件向 `conversation.chat.assistant-actions` 贡献顺序为 20 的 `tracked-fork`。用户可在任意已定稿 assistant 消息旁选择 **从这里创建带标记的分支**；插件调用 Host 来源记录 Remote，刷新 Session 目录并打开已持久化的子 Session。重新加载后，父消息操作为每个已持久化的子 Session 显示一条带下划线的 **已从此处分支 · N** 链接；选择链接会打开对应的子 Session。
 
 ## 目录
 

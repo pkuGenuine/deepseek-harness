@@ -14,7 +14,7 @@ Session Controller 接受事件序号，而现有 Web 分支操作从渲染的 T
 
 **先持久化子 Session，再写来源记录。** 子 Session 创建与伴随数据写入无法共享原子事务。子 Session flush 后写入失败会返回带有子 Session id 的 `child-created-provenance-failed`，使调用方仍可访问已完成的 fork，同时不会声称其标记存在。创建子 Session 前的失败会拒绝调用或返回普通业务结果。
 
-**Client 插件拥有操作与标记。** 它向现有 assistant 操作 slot 贡献独立的追踪操作，以渲染的 `MessageId` 调用生成的 Remote 命名空间，刷新 Session 目录后打开子 Session，并从持久伴随记录派生父消息标记。内置分支操作保持不变且可见。这使预期 rebase 冲突限于新包，以及少量 Remote 与 Web profile 注册。
+**Client 插件拥有操作与标记。** 它向现有 assistant 操作 slot 贡献独立的追踪操作，以渲染的 `MessageId` 调用生成的 Remote 命名空间，刷新 Session 目录后打开子 Session，并根据每条持久伴随记录在父消息上派生一条子 Session 导航链接。内置分支操作保持不变且可见。这使预期 rebase 冲突限于新包，以及少量 Remote 与 Web profile 注册。
 
 伴随数据有意保持模型不可见。它不创建 Session 事件、提示词贡献、工具、SDK 事件投影或 provider 请求字段。
 
@@ -29,7 +29,7 @@ Session Controller 接受事件序号，而现有 Web 分支操作从渲染的 T
 ## 后果
 
 - 仅追踪操作创建精确来源记录；其他 fork 调用方仍然有效且没有标记。
-- 一个父 Session 的同一消息可拥有多条子 Session 记录，标记会报告其数量。
+- 一个父 Session 的同一消息可拥有多条子 Session 记录，每个编号标记都会打开它所记录的子 Session。
 - 单个 Host 进程会按父 Session 串行执行完整 fork 操作；多个进程共用一个 storage root 的部署需要更强存储协调，才能安全并发创建追踪 fork。
 - Session 持久化没有与 storage-domain 共享的持久删除事务，因此伴随数据行可能比外部删除的 Session 日志存活更久。
 
