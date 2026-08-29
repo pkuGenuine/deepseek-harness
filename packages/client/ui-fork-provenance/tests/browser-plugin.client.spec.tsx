@@ -5,9 +5,14 @@ import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { apply, inject } from '../src/client/index.ts'
+import * as hostPlugin from '../src/index.ts'
 import type { ForkProvenanceInjected } from '../src/client/slots.ts'
 
 describe('fork provenance browser plugin', () => {
+  it('keeps browser dependencies off the Host plugin', () => {
+    expect(hostPlugin).not.toHaveProperty('inject')
+  })
+
   it('registers one per-session tracked-fork action and disposes it', async () => {
     const ctx = new Context()
     class RemoteService extends Service { constructor(root: Context) { super(root, 'remote') } }

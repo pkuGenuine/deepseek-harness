@@ -1,5 +1,2 @@
-/** Browser handoff for the exact-message fork provenance UI plugin. */
-
-export const inject = ['browser']
-
+/** Host plugin body; exact-message fork presentation is browser-side. */
 export function apply(): void {}
